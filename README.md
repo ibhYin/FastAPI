@@ -4,6 +4,8 @@
 
 规则只有一条：**不看任何资料，闭卷手写代码，`python check.py` 全部 ✓ 才算掌握。**
 
+📖 **配套图文教程**：<https://ibhyin.github.io/FastAPI/>（原理图 + 代码讲解 + 运行截图 + 面试问答，供复习和备面试用；闭卷练习阶段别看）
+
 学习方法（看课循环、变式、面试口头题）见 [practice/README.md](practice/README.md)。
 
 ## 目录结构

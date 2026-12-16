@@ -1,0 +1,55 @@
+site_name: FastAPI 闭卷练习教程
+site_description: 面试导向的 FastAPI 图文教程：原理图 + 代码讲解 + 运行截图，配合闭卷练习关卡自测
+site_url: https://ibhyin.github.io/FastAPI/
+repo_url: https://github.com/ibhYin/FastAPI
+repo_name: ibhYin/FastAPI
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  language: zh
+  features:
+    - content.code.copy        # 代码块一键复制
+    - content.code.annotate    # 代码行内标注
+    - navigation.indexes
+    - navigation.top
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      toggle:
+        icon: material/brightness-7
+        name: 切换到暗色
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      toggle:
+        icon: material/brightness-4
+        name: 切换到亮色
+
+markdown_extensions:
+  # Mermaid 图渲染
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.tabbed:
+      alternate_style: true
+  - admonition                  # 提示块 !!! note
+  - pymdownx.details
+  - pymdownx.mark
+  - tables
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+
+nav:
+  - 首页: index.md
+  - 01 参数校验: 01_params.md
