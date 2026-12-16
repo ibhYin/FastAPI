@@ -46,6 +46,9 @@ docker compose up -d
 | `03_routers` | APIRouter 与项目结构 |
 | `04_errors` | 异常处理 |
 | `05_dependencies` | 依赖注入 |
-| 06+ | 中间件 / CORS、SQLAlchemy CRUD、JWT 认证、pytest…… |
+| `06_middleware` | 中间件 / CORS |
+| `07_orm` | SQLAlchemy CRUD（MySQL，docker compose） |
+| `08_jwt` | JWT 认证 |
+| `09_testing` | pytest 测试（测试必须能抓住 bug 才算过） |
 
-完整路线图和优先级见 [practice/README.md](practice/README.md)，关卡持续更新中。
+完整路线图和优先级见 [practice/README.md](practice/README.md)。

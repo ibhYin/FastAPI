@@ -52,8 +52,23 @@ markdown_extensions:
 
 nav:
   - 首页: index.md
-  - 01 参数校验: 01_params.md
-  - 02 请求体与响应模型: 02_body_model.md
-  - 03 路由拆分: 03_routers.md
-  - 04 异常处理: 04_errors.md
-  - 05 依赖注入: 05_dependencies.md
+  - 基础:
+    - 01 参数校验: 01_params.md
+    - 02 请求体与响应模型: 02_body_model.md
+    - 03 路由拆分: 03_routers.md
+    - 04 异常处理: 04_errors.md
+    - 05 依赖注入: 05_dependencies.md
+  - 进阶:
+    - 06 中间件与 CORS: 06_middleware.md
+    - 07 SQLAlchemy CRUD: 07_orm.md
+    - 08 JWT 认证: 08_jwt.md
+    - 09 pytest 测试: 09_testing.md
+    - 10 完整项目分层架构: 10_project.md
+  - 生产常用:
+    - 11 文件上传与下载: 11_upload.md
+    - 12 表单、Header 与 Cookie: 12_form_header_cookie.md
+    - 13 响应进阶: 13_response.md
+    - 14 后台任务: 14_background_tasks.md
+    - 15 生命周期与配置: 15_lifespan_settings.md
+    - 16 WebSocket: 16_websocket.md
+    - 17 部署: 17_deploy.md

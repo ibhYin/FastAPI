@@ -46,17 +46,14 @@ VS Code 里选择解释器：`Cmd+Shift+P` → `Python: Select Interpreter` → 
 | `03_routers` | APIRouter 与项目结构 | 必学 | 第 1 周 | 已建 |
 | `04_errors` | 异常处理 | 必学 | 第 1 周 | 已建 |
 | `05_dependencies` | 依赖注入 | 必学 | 第 1 周 | 已建 |
-| 06 | 中间件 / CORS | 必学 | 第 2 周 | 学到再建 |
-| 07 | SQLAlchemy CRUD | 必学 | 第 2 周 | 学到再建 |
-| 08 | JWT 认证 | 必学 | 第 2 周 | 学到再建 |
-| 09 | pytest 测试 | 应学 | 第 3 周 | 学到再建 |
-| 10 | 完整项目（简历用） | 必做 | 第 3–4 周 | 学到再建 |
+| `06_middleware` | 中间件 / CORS | 必学 | 第 2 周 | 已建 |
+| `07_orm` | SQLAlchemy CRUD（需 docker compose 起 MySQL） | 必学 | 第 2 周 | 已建 |
+| `08_jwt` | JWT 认证（pip install pyjwt passlib[bcrypt]） | 必学 | 第 2 周 | 已建 |
+| `09_testing` | pytest 测试（两轮考试：测试要能抓 bug） | 应学 | 第 3 周 | 已建 |
+| 10 | 完整项目（简历用，无关卡） | 必做 | 第 3–4 周 | 按教程搭建 |
 
-先跳过：Redis、WebSocket、后台任务。
-
-第 1–5 关已经建好。**学到对应章节再做，别提前翻 `_solutions/`。**
-后面的关卡，学到新知识点后对 AI 说："我学到了 XX，按 `practice/` 的结构给我建下一关
-（TASK.md + check.py + 参考答案）"。
+第 1–9 关已经建好（`_solutions/07_orm/` 是 SQLAlchemy 课程的跟课示例）。
+**按顺序做，别提前翻 `_solutions/`。**
 
 > 这个顺序按 FastAPI 的标准学习路径排，和课程章节未必一一对应。
 > 把课程目录贴给 AI，可以按真实章节重排。

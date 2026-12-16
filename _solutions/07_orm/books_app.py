@@ -6,8 +6,8 @@
     → FastAPI 按 response_model 把对象转成 JSON
     → 请求结束，get_db() 的 finally 把 Session 关掉（连接归还连接池）
 
-运行：cd _solutions/07_orm && uvicorn books_app:app --port 8020
-然后浏览器打开 http://127.0.0.1:8020/docs 可以点着试
+运行：cd _solutions/07_orm && uvicorn books_app:app --port 3007
+然后浏览器打开 http://127.0.0.1:3007/docs 可以点着试
 """
 from typing import Annotated
 
@@ -104,6 +104,15 @@ def create_book(data: BookCreate, db: Annotated[Session, Depends(get_db)]):
     return book
 
 
+# 注意注册顺序：/books/search 必须写在 /books/{book_id} 前面。
+# 否则 "search" 会先被 {book_id}（int）吃掉，返回 422——第 03 关讲过的坑。
+@app.get("/books/search", response_model=list[BookOut])
+def search_books(keyword: str, db: Annotated[Session, Depends(get_db)]):
+    query = db.query(Book)
+    return query.filter(or_(Book.title.like(f"%{keyword}%"),
+                            Book.author.like(f"%{keyword}%"))).all()
+
+
 @app.get("/books/{book_id}", response_model=BookOut)
 def get_book(book_id: int, db: Annotated[Session, Depends(get_db)]):
     # Session.get(类, 主键)：按主键查（SELECT ... WHERE id=...），
@@ -114,6 +123,38 @@ def get_book(book_id: int, db: Annotated[Session, Depends(get_db)]):
     return book
 
 
+class BookUpdate(BaseModel):
+    """更新用的模型：所有字段可选——只改传来的那几个（PATCH 语义，用 PUT 承载）"""
+    title: str | None = None
+    author: str | None = None
+    category: str | None = None
+    price: float | None = None
+    stock: int | None = None
+
+
+@app.put("/books/{book_id}", response_model=BookOut)
+def update_book(book_id: int, data: BookUpdate, db: Annotated[Session, Depends(get_db)]):
+    book = db.get(Book, book_id)
+    if book is None:
+        raise HTTPException(status_code=404, detail="图书不存在")
+    # exclude_unset=True：只取请求里真正传了的字段，没传的不覆盖旧值
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(book, field, value)
+    db.commit()      # ORM 对象已被修改，commit 才发 UPDATE
+    db.refresh(book)
+    return book
+
+
+@app.delete("/books/{book_id}", status_code=204)
+def delete_book(book_id: int, db: Annotated[Session, Depends(get_db)]):
+    book = db.get(Book, book_id)
+    if book is None:
+        raise HTTPException(status_code=404, detail="图书不存在")
+    db.delete(book)  # 攒进会话
+    db.commit()      # commit 这一刻才发 DELETE
+    # 204 不返回任何内容，所以没有 return（FastAPI 会给空响应体）
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8020)
+    uvicorn.run(app, host="127.0.0.1", port=3007)
