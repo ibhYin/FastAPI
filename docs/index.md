@@ -18,10 +18,10 @@
 | 篇 | 知识点 | 对应练习关卡 |
 |---|---|---|
 | [01 参数校验](01_params.md) | 路径参数 / 查询参数 / Annotated 校验 | `practice/01_params` |
-| 02 请求体与响应模型 | Pydantic 模型 / response_model | `practice/02_body_model`（待写） |
-| 03 路由拆分 | APIRouter / 项目结构 | `practice/03_routers`（待写） |
-| 04 异常处理 | HTTPException / 自定义异常 | `practice/04_errors`（待写） |
-| 05 依赖注入 | Depends / 复用逻辑 | `practice/05_dependencies`（待写） |
+| [02 请求体与响应模型](02_body_model.md) | Pydantic 模型 / response_model | `practice/02_body_model` |
+| [03 路由拆分](03_routers.md) | APIRouter / 项目结构 | `practice/03_routers` |
+| [04 异常处理](04_errors.md) | HTTPException / 自定义异常 | `practice/04_errors` |
+| [05 依赖注入](05_dependencies.md) | Depends / 复用逻辑 | `practice/05_dependencies` |
 
 ## 约定
 

@@ -172,4 +172,4 @@ FastAPI 返回 422，响应体：
 
 - 闭卷完成 `practice/01_params/TASK.md` 的 5 道题，`python check.py` 全 ✓
 - 通过后对照 `_solutions/01_params_app.py`，逐行比差异
-- 下一关：**02 请求体与响应模型**（待写）——从 URL 参数进阶到 JSON body，`loc` 里会开始出现 `body`
+- 下一关：**[02 请求体与响应模型](02_body_model.md)**——从 URL 参数进阶到 JSON body，`loc` 里会开始出现 `body`

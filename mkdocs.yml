@@ -53,3 +53,7 @@ markdown_extensions:
 nav:
   - 首页: index.md
   - 01 参数校验: 01_params.md
+  - 02 请求体与响应模型: 02_body_model.md
+  - 03 路由拆分: 03_routers.md
+  - 04 异常处理: 04_errors.md
+  - 05 依赖注入: 05_dependencies.md
