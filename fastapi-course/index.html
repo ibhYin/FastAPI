@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FastAPI 交互式教程</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2328; margin: 0; background: #fff; }
+    #root { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; font-size: 16px; line-height: 1.7; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 18px; color: #0969da; margin: 28px 0 8px; }
+    .subtitle { color: #57606a; }
+    .page-head h1 { margin-bottom: 4px; }
+
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card { display: block; border: 1px solid #d0d7de; border-radius: 10px; padding: 14px 16px; text-decoration: none; color: inherit; background: #fff; }
+    .card.wip { opacity: .55; cursor: default; }
+    .card-num { font-size: 12px; color: #57606a; }
+    .card-title { font-weight: 600; margin: 2px 0 8px; }
+    .badge { display: inline-block; font-size: 12px; border-radius: 10px; padding: 1px 10px; }
+    .badge.todo { background: #eaeef2; color: #57606a; }
+    .badge.doing { background: #ddf4ff; color: #0969da; }
+    .badge.done { background: #dafbe1; color: #1a7f37; }
+    .wip-badge { background: #eaeef2; color: #8b949e; }
+    .page-foot { margin-top: 28px; text-align: center; }
+    .btn-ghost { border: 1px solid #d0d7de; background: none; border-radius: 6px; padding: 6px 14px; color: #57606a; cursor: pointer; }
+
+    .crumb { margin-bottom: 8px; }
+    .crumb a { color: #0969da; text-decoration: none; }
+    .lesson-head { display: flex; align-items: center; gap: 12px; }
+    .lesson-sec h2 { border-bottom: 1px solid #eaeef2; padding-bottom: 4px; }
+
+    .text-block p { margin: 8px 0; }
+    .text-block pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; }
+    th, td { border: 1px solid #d0d7de; padding: 6px 10px; text-align: left; }
+    th { background: #f6f8fa; }
+
+    .quiz-card { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+    .quiz-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .qnum { font-weight: 600; }
+    .kind-badge { background: #eaeef2; border-radius: 10px; padding: 0 8px; color: #57606a; font-size: 12px; }
+    .prompt { margin: 6px 0; }
+    .opts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .pill { text-align: left; border: 1px solid #d0d7de; border-radius: 8px; background: #fff; padding: 6px 10px; cursor: pointer; font-size: 14px; line-height: 1.5; }
+    .pill.correct { background: #dafbe1; border-color: #1a7f37; }
+    .pill.incorrect { background: #ffebe9; border-color: #cf222e; }
+    .blank-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+    .blank-input { flex: 1; border: 1px solid #d0d7de; border-radius: 6px; padding: 6px 10px; font-size: 14px; }
+    .blank-input.correct { border-color: #1a7f37; background: #dafbe1; }
+    .blank-input.incorrect { border-color: #cf222e; background: #ffebe9; }
+    .btn { border: 1px solid #0969da; background: #0969da; color: #fff; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 14px; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .qa-input { width: 100%; min-height: 64px; border: 1px solid #d0d7de; border-radius: 6px; padding: 6px 10px; font-size: 14px; font-family: inherit; line-height: 1.6; }
+    .qa-actions { margin-top: 8px; }
+    .qa-points { margin-top: 8px; font-size: 14px; background: #fff; border-radius: 4px; padding: 6px 10px; }
+    .qa-points label { display: block; margin: 4px 0; }
+    .pt-label { font-size: 13px; color: #57606a; margin-bottom: 4px; }
+    .qa-btns { display: flex; gap: 8px; margin-top: 8px; }
+    .lesson-foot { text-align: center; margin-top: 24px; }
+    a.btn-ghost { text-decoration: none; display: inline-block; }
+    .explain { margin-top: 8px; font-size: 14px; }
+    .explain.ok { color: #1a7f37; }
+    .explain.wrong { color: #cf222e; }
+    .qa-answer { margin-top: 8px; border-left: 3px solid #0969da; background: #fff; border-radius: 4px; padding: 6px 10px; font-size: 14px; }
+
+    /* 代码题 */
+    .code-input { width: 100%; min-height: 150px; border: 1px solid #d0d7de; border-radius: 6px; padding: 8px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.55; white-space: pre; resize: vertical; }
+    .code-input:focus { outline: 2px solid #0969da33; }
+    .code-input.correct { border-color: #1a7f37; background: #dafbe1; }
+    .code-checks { margin-top: 8px; font-size: 14px; background: #fff; border-radius: 4px; padding: 6px 10px; }
+    .code-checks div { margin: 3px 0; }
+    .code-checks .pass { color: #1a7f37; }
+    .code-checks .fail { color: #cf222e; }
+
+    .review-sec h2 { color: #57606a; }
+    .review-clear { color: #1a7f37; font-weight: 600; }
+    .btn.master { background: #1a7f37; border-color: #1a7f37; }
+    .btn-ghost.again { color: #57606a; }
+    .muted { color: #8b949e; font-size: 14px; }
+    .storage-note { color: #8b949e; font-size: 13px; text-align: center; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- 纯逻辑层：不碰 DOM，可被 fastapi-course/test-logic.mjs 提取测试 -->
+  <script id="logic">
+    const FastaLogic = (() => {
+      const PREFIX = 'fastapi-course-v1';
+
+      const normalizeBlank = (s) => String(s).trim().toLowerCase();
+
+      const judgeBlank = (q, input) =>
+        q.accept.some((a) => normalizeBlank(a) === normalizeBlank(input));
+
+      // 代码题判分：checks 全部命中才算过；forbidden 命中任何一个直接不过。
+      // 返回 {ok, results:[{desc, pass}]}，results 按声明顺序（forbidden 命中追加在后）。
+      const judgeCode = (q, code) => {
+        const src = String(code);
+        const results = [];
+        let ok = true;
+        const test = (pattern) => {
+          try { return new RegExp(pattern).test(src); } catch (e) { return false; }
+        };
+        for (const c of q.checks || []) {
+          const pass = test(c.pattern);
+          results.push({desc: c.desc, pass});
+          if (!pass) ok = false;
+        }
+        for (const f of q.forbidden || []) {
+          if (test(f.pattern)) {
+            ok = false;
+            results.push({desc: '不应出现：' + f.desc, pass: false});
+          }
+        }
+        return {ok, results};
+      };
+
+      const stateKey = (lessonId, qId) => `${PREFIX}:${lessonId}:${qId}`;
+
+      // 状态转换表：ok=首次就对；fixed=错过已改对；wrong=当前答错；again=问答"再看看"
+      const nextStatus = (cur, ev) => {
+        if (ev === 'wrong') {
+          return cur === 'ok' || cur === 'fixed' ? cur : 'wrong';
+        }
+        if (ev === 'correct-first') return cur === null ? 'ok' : cur;
+        if (ev === 'correct-retry') return cur === 'wrong' ? 'fixed' : cur;
+        if (ev === 'again') return cur === 'ok' || cur === 'fixed' ? cur : 'again';
+        if (ev === 'mastered') return cur === 'again' ? 'fixed' : cur;
+        return cur;
+      };
+
+      const loadState = (store, lessonId, qIds) => {
+        const out = {};
+        try {
+          for (const qId of qIds) {
+            const raw = store.getItem(stateKey(lessonId, qId));
+            if (raw === null || raw === undefined) continue;
+            try {
+              const parsed = JSON.parse(raw);
+              if (parsed && typeof parsed.status === 'string') out[qId] = parsed.status;
+            } catch (e) { /* 坏 JSON 忽略 */ }
+          }
+        } catch (e) { /* 存储不可用：进度当空，页面照常能学 */ }
+        return out;
+      };
+
+      const saveState = (store, lessonId, qId, status) => {
+        try {
+          store.setItem(stateKey(lessonId, qId), JSON.stringify({status}));
+        } catch (e) { /* 存储不可用：放弃保存，不崩溃 */ }
+      };
+
+      const lessonStatus = (states, quizIds) => {
+        const recorded = quizIds.filter((id) => states[id]);
+        if (recorded.length === 0) return 'todo';
+        const done = quizIds.every((id) => states[id] === 'ok' || states[id] === 'fixed');
+        return done ? 'done' : 'in-progress';
+      };
+
+      const reviewList = (states) =>
+        Object.keys(states).filter((id) => states[id] === 'wrong' || states[id] === 'again');
+
+      const safeStorage = () => {
+        try {
+          const s = window.localStorage;
+          const probe = '__fasta_course_probe__';
+          s.setItem(probe, '1');
+          s.removeItem(probe);
+          return s;
+        } catch (e) {
+          return null;
+        }
+      };
+
+      return {normalizeBlank, judgeBlank, judgeCode, stateKey, nextStatus, loadState, saveState, lessonStatus, reviewList, safeStorage};
+    })();
+  </script>
+
+  <!-- 课程数据：lessons[] → sections[] → blocks[]；block 分 text / quiz(choice|blank|qa|code) -->
+  <script id="course-data">
+    const COURSE = [
+      {
+        id: 'l1', num: 1, title: '参数校验：路径参数与查询参数', wip: false,
+        sections: [
+          {
+            id: 's11', heading: '1.1 解决什么问题',
+            blocks: [
+              {type: 'text', html: '<p>没有框架时，校验一个查询参数要自己写四段代码：</p><pre><code>raw = request.args.get("age")   # 拿到的是字符串，或者 None\nif raw is None:\n    return {"error": "缺少 age"}, 400\ntry:\n    age = int(raw)              # "abc" 会在这里炸\nexcept ValueError:\n    return {"error": "age 必须是整数"}, 400\nif age < 0:\n    return {"error": "age 不能为负"}, 400</code></pre><p>FastAPI 的做法是把校验<strong>声明</strong>在参数类型上，框架负责执行：</p><pre><code>age: Annotated[int, Query(ge=0)]</code></pre><p>这一行 = 取值 + 类型转换 + 校验 + 失败自动返回 422。你写的函数只处理合法数据。</p>'},
+              {type: 'quiz', id: 'q111', kind: 'choice', ref: 's11', prompt: 'FastAPI 做参数校验的方式，哪个说法是对的？', explain: '见 1.1：校验声明在参数类型上，框架负责执行，函数只处理合法数据。',
+                options: [
+                  {t: '把校验声明在参数类型上，框架负责执行', ok: true},
+                  {t: '在每个路由函数里手写 if 逐个判断', ok: false},
+                  {t: '交给前端校验，后端只管收合法数据', ok: false}]},
+              {type: 'quiz', id: 'q112', kind: 'blank', ref: 's11', prompt: 'FastAPI 把校验____在参数类型上，框架负责执行。', accept: ['声明'], explain: '见 1.1：声明式校验——一行声明，框架代劳。'},
+            ],
+          },
+          {
+            id: 's12', heading: '1.2 原理：转换 → 约束 → 422',
+            blocks: [
+              {type: 'text', html: '<p>一个请求进来后发生的事：</p><pre><code>GET /users?age=...\n  → FastAPI 读函数签名\n  → 类型转换 int("abc")        失败 → 422（type: int_parsing）\n  → 约束校验 ge=0              失败 → 422（type: greater_than_equal）\n  → 通过 → 进入路由函数，age 已是真正的 int</code></pre><p>两个关键点：<strong>① 类型转换在约束校验之前</strong>——<code>"abc"</code> 活不到 <code>ge=0</code> 那一步；<strong>② 校验失败的请求不会进入你的路由函数</strong>。</p>'},
+              {type: 'quiz', id: 'q121', kind: 'choice', ref: 's12', prompt: '客户端传 age="abc"，它会死在哪一步？', explain: '见 1.2：类型转换在约束之前，int("abc") 直接失败返回 422。',
+                options: [
+                  {t: '类型转换 int("abc") 直接失败，返回 422', ok: true},
+                  {t: '通过转换，在 ge=0 检查时失败', ok: false},
+                  {t: '进入路由函数后报错', ok: false}]},
+              {type: 'quiz', id: 'q122', kind: 'blank', ref: 's12', prompt: '类型转换失败的 422 里，type 字段的值是____。', accept: ['int_parsing'], explain: '见 1.2：int_parsing = 解析整数失败。'},
+              {type: 'quiz', id: 'q123', kind: 'qa', ref: 's12', prompt: '参数校验的两个关键点，各用一句话说清楚。',
+                answer: '① 类型转换在约束校验之前：先把 "18" 变成 18，才轮到 ge=0 这类范围检查；② 校验失败的请求不会进入路由函数，函数只处理合法数据（见 1.2）。',
+                points: ['类型转换在约束校验之前', '校验失败的请求不会进入路由函数'],
+                explain: '见 1.2：这两条是理解 FastAPI 校验的根。'},
+            ],
+          },
+          {
+            id: 's13', heading: '1.3 查询参数：Annotated 与 Query',
+            blocks: [
+              {type: 'text', html: '<p>上一节的 <code>age: Annotated[int, Query(ge=0)]</code> 拆开看，每个部分各司其职：</p><table><tr><th>部分</th><th>作用</th></tr><tr><td><code>int</code></td><td>类型声明。FastAPI 把 "18" 转成 18，转不动就 422</td></tr><tr><td><code>Annotated[...]</code></td><td>Python 标准语法：给类型提示附加元数据，FastAPI 从这里读规则</td></tr><tr><td><code>Query(ge=0)</code></td><td>元数据本体：来源是查询串，且必须 ≥ 0</td></tr><tr><td>无默认值</td><td>age 必填，不传就 422（type: missing）</td></tr></table><p>注意：不写 <code>Query()</code>、只写 <code>age: int</code>，接口照样工作、age 依然是查询参数；写 <code>Query(ge=0)</code> 是为了<strong>挂校验规则</strong>。</p>'},
+              {type: 'quiz', id: 'q131', kind: 'blank', ref: 's13', prompt: 'Annotated[int, Query(ge=0)] 里，负责把 "18" 转成 18 的是____。', accept: ['int'], explain: '见 1.3：类型声明负责转换，转不动就 422。'},
+              {type: 'quiz', id: 'q132', kind: 'choice', ref: 's13', prompt: '只写 age: int、不写 Query()，会怎样？', explain: '见 1.3：Query() 是为了挂校验规则，不写它接口照样工作。',
+                options: [
+                  {t: '接口仍然工作，age 仍是查询参数，只是没有任何范围校验', ok: true},
+                  {t: '接口直接报错，FastAPI 不认识这种写法', ok: false},
+                  {t: 'age 会变成路径参数', ok: false}]},
+              {type: 'quiz', id: 'q133', kind: 'code', ref: 's13',
+                prompt: '把下面接口的 age 改成<strong>带下限校验的必填查询参数</strong>：int 类型、必须 ≥ 0。改完点"检查"。',
+                starter: 'from typing import Annotated\nfrom fastapi import FastAPI, Query\n\napp = FastAPI()\n\n@app.get("/users")\ndef get_users(age):\n    return {"age": age}',
+                checks: [
+                  {pattern: 'Annotated\\[int,\\s*Query', desc: 'age 用 Annotated[int, Query(...)] 声明'},
+                  {pattern: 'ge\\s*=\\s*0', desc: 'Query 里有 ge=0（≥ 0 的下限）'},
+                ],
+                forbidden: [],
+                answer: 'from typing import Annotated\nfrom fastapi import FastAPI, Query\n\napp = FastAPI()\n\n@app.get("/users")\ndef get_users(age: Annotated[int, Query(ge=0)]):\n    return {"age": age}',
+                explain: '见 1.3：int 负责转换，Query(ge=0) 挂下限；无默认值即必填。'},
+            ],
+          },
+          {
+            id: 's14', heading: '1.4 路径参数与字符串校验',
+            blocks: [
+              {type: 'text', html: '<p>路径参数：参数名和路径里的<strong>占位符</strong>对上号，FastAPI 就从路径里取值，校验用 <code>Path</code> 挂：</p><pre><code>@app.get("/news/categories/id/{category_id}")\ndef get_category_by_id(category_id: Annotated[int, Path(ge=1, le=100)]):\n    return {"category_id": category_id}\n\n@app.get("/news/categories/name/{category_name}")\ndef get_category_by_name(category_name: Annotated[str, Path(min_length=2, max_length=10)]):\n    return {"category_name": category_name}</code></pre><p><code>ge=1, le=100</code> 表示 1–100 的范围；<code>min_length / max_length</code> 是字符串约束，校验的是<strong>字符数</strong>（"体育" 算 2 个字符）。什么时候用 <code>Query</code> 什么时候用 <code>Path</code>？看值从哪来：URL 里 <code>?</code> 后面的用 Query，路径占位符里的用 Path。</p>'},
+              {type: 'quiz', id: 'q141', kind: 'choice', ref: 's14', prompt: '/news/categories/id/{category_id} 这个接口里，category_id 该用哪个声明？', explain: '见 1.4：值在路径占位符里就用 Path。',
+                options: [
+                  {t: 'Path——值来自路径占位符', ok: true},
+                  {t: 'Query——所有参数都用 Query', ok: false},
+                  {t: '随便，两者完全等价', ok: false}]},
+              {type: 'quiz', id: 'q142', kind: 'blank', ref: 's14', prompt: '路径参数靠参数名和路径里的____对上号，FastAPI 才知道从路径取值。', accept: ['占位符'], explain: '见 1.4：{category_id} 就是占位符。'},
+              {type: 'quiz', id: 'q143', kind: 'qa', ref: 's14', prompt: 'Query 和 Path 怎么选？一句话说清判断标准。',
+                answer: '看值从哪来：URL 里 ? 后面的用 Query；路径占位符里的用 Path（见 1.4）。',
+                points: ['? 后面的用 Query', '路径占位符里的用 Path'],
+                explain: '见 1.4：判断标准是值的来源，不是语义。'},
+            ],
+          },
+          {
+            id: 's15', heading: '1.5 读懂 422：loc、type、input',
+            blocks: [
+              {type: 'text', html: '<p>校验失败的响应体值得逐字段读，排查 422 全靠它：</p><pre><code>{\n  "detail": [{\n    "type": "int_parsing",\n    "loc": ["query", "age"],\n    "msg": "Input should be a valid integer...",\n    "input": "abc"\n  }]\n}</code></pre><p><strong>loc</strong> = 哪里出错：第一项是来源（query / path / body），后面是参数名。<strong>type</strong> = 哪种错：缺参数是 <code>missing</code>，越界是 <code>greater_than_equal</code>，类型解析失败是 <code>int_parsing</code>。<strong>input</strong> = 收到的原始值。</p><p>一个容易混淆的点：Swagger UI（/docs 页面）对非法的查询参数会<strong>在浏览器端先拦下来</strong>，请求根本发不出去——那是文档工具的行为；真正的 API 行为要看服务端返回的 422。用 curl 直接打，就能看到上面的响应。</p>'},
+              {type: 'quiz', id: 'q151', kind: 'blank', ref: 's15', prompt: 'loc 形如 ["query", "age"]：第一项是来源，查询参数的来源就写作____。', accept: ['query'], explain: '见 1.5：loc 第一项是来源（query / path / body）。'},
+              {type: 'quiz', id: 'q152', kind: 'qa', ref: 's15', prompt: '422 响应体里 loc、type、input 各告诉你什么？',
+                answer: 'loc：哪里出错（来源 + 参数名，如 ["query", "age"]）；type：哪种错（missing / int_parsing / greater_than_equal）；input：收到的原始值（见 1.5）。',
+                points: ['loc：哪里出错（来源 + 参数名）', 'type：哪种错', 'input：收到的原始值'],
+                explain: '见 1.5：排查 422 就看这三个字段。'},
+              {type: 'quiz', id: 'q153', kind: 'code', ref: 's15',
+                prompt: '综合练习：实现 <code>GET /news/categories/id/{category_id}</code>，category_id 是 int 且必须满足 1 ≤ 值 ≤ 100，超出由 FastAPI 自动返回 422。把下面骨架补完整。',
+                starter: 'from typing import Annotated\nfrom fastapi import FastAPI, Path\n\napp = FastAPI()\n\n@app.get("/news/categories/id/{category_id}")\ndef get_category_by_id(category_id):\n    return {"category_id": category_id}',
+                checks: [
+                  {pattern: 'Path\\(', desc: '校验用 Path 挂（值来自路径）'},
+                  {pattern: 'ge\\s*=\\s*1', desc: 'ge=1（下限）'},
+                  {pattern: 'le\\s*=\\s*100', desc: 'le=100（上限）'},
+                  {pattern: 'Annotated\\[int,', desc: '类型声明是 int'},
+                ],
+                forbidden: [
+                  {pattern: 'if\\s+category_id', desc: '不要手写 if 判断——范围校验是声明式的'},
+                ],
+                answer: 'from typing import Annotated\nfrom fastapi import FastAPI, Path\n\napp = FastAPI()\n\n@app.get("/news/categories/id/{category_id}")\ndef get_category_by_id(category_id: Annotated[int, Path(ge=1, le=100)]):\n    return {"category_id": category_id}',
+                explain: '见 1.4、1.5：Path(ge=1, le=100) 一行声明，越界自动 422。'},
+            ],
+          },
+        ],
+      },
+      {
+        id: 'l2', num: 2, title: '请求体与响应模型：Pydantic 入场', wip: false,
+        sections: [
+          {
+            id: 's21', heading: '2.1 为什么要请求体模型',
+            blocks: [
+              {type: 'text', html: '<p>URL 参数只适合简单过滤条件。复杂数据（商品有名字、价格、标签列表）走 <strong>JSON body</strong>。参数类型是 Pydantic 模型时，FastAPI 自动把请求 JSON 按它校验。</p><p>还有个真实需求：<strong>收发不对称</strong>——创建商品时前端要提交成本价 <code>cost</code>，但返回时绝不能把成本暴露出去。解法：入参和出参用<strong>两个不同的模型</strong>。</p>'},
+              {type: 'quiz', id: 'q211', kind: 'choice', ref: 's21', prompt: '"提交时要带 cost，返回时绝不能带"——FastAPI 的标准解法是？', explain: '见 2.1：入参模型和出参模型分开，各管一头。',
+                options: [
+                  {t: '入参和出参用两个不同的 Pydantic 模型', ok: true},
+                  {t: '返回前手动把 cost 从字典里删掉', ok: false},
+                  {t: '禁止前端提交 cost 字段', ok: false}]},
+              {type: 'quiz', id: 'q212', kind: 'blank', ref: 's21', prompt: '参数类型是 Pydantic 模型时，FastAPI 自动把请求____按它校验。', accept: ['JSON'], explain: '见 2.1：请求 JSON body 按 Pydantic 模型校验。'},
+              {type: 'quiz', id: 'q213', kind: 'qa', ref: 's21', prompt: '为什么复杂数据放 body 而不放查询参数？',
+                answer: '查询参数只适合简单的过滤条件；结构化数据（嵌套对象、列表）用 JSON 表达才自然，而且 URL 会被拉得很长、难读（见 2.1）。',
+                points: ['查询参数只适合简单过滤条件', '结构化数据用 JSON 表达自然', 'URL 长度受限且难读'],
+                explain: '见 2.1：分工不同——过滤条件在 URL，数据在 body。'},
+            ],
+          },
+          {
+            id: 's22', heading: '2.2 入参模型：BaseModel 与 Field',
+            blocks: [
+              {type: 'text', html: '<p>继承 <code>BaseModel</code> 就是请求体模型；<code>Field(...)</code> 给字段挂约束（角色同上一课的 <code>Query(ge=0)</code>）：</p><pre><code>from pydantic import BaseModel, Field\n\nclass ProductIn(BaseModel):\n    name: str = Field(min_length=1, max_length=50)   # 长度 1–50\n    price: float = Field(gt=0)                       # 严格大于 0\n    cost: float = Field(ge=0)                        # ≥ 0\n    tags: list[str] = []                             # 可选：不传默认空列表</code></pre><p>有默认值的字段是<strong>可选字段</strong>；没默认值的是必填字段——和查询参数的规则一致。</p>'},
+              {type: 'quiz', id: 'q221', kind: 'blank', ref: 's22', prompt: '给模型字段挂约束用____，角色和查询参数的 Query 一样。', accept: ['Field'], explain: '见 2.2：Field(gt=0)、Field(min_length=1) 都是挂约束。'},
+              {type: 'quiz', id: 'q222', kind: 'choice', ref: 's22', prompt: 'tags: list[str] = [] 里的默认值意味着？', explain: '见 2.2：有默认值 = 可选字段，不传就是空列表。',
+                options: [
+                  {t: 'tags 是可选字段，不传默认空列表', ok: true},
+                  {t: 'tags 是必填字段，必须传列表', ok: false},
+                  {t: 'tags 只能有一个元素', ok: false}]},
+              {type: 'quiz', id: 'q223', kind: 'code', ref: 's22',
+                prompt: '把 ProductIn 的四个字段补完整：<code>name</code> 长度 1–50；<code>price</code> 严格大于 0；<code>cost</code> ≥ 0；<code>tags</code> 是可选的字符串列表、默认空列表。',
+                starter: 'from pydantic import BaseModel, Field\n\nclass ProductIn(BaseModel):\n    name: str = ...\n    price: float = ...\n    cost: float = ...\n    tags = ...',
+                checks: [
+                  {pattern: 'name:\\s*str\\s*=\\s*Field\\(min_length=1,\\s*max_length=50\\)', desc: 'name 用 Field(min_length=1, max_length=50)'},
+                  {pattern: 'price:\\s*float\\s*=\\s*Field\\(gt\\s*=\\s*0\\)', desc: 'price 用 Field(gt=0)（严格大于 0）'},
+                  {pattern: 'cost:\\s*float\\s*=\\s*Field\\(ge\\s*=\\s*0\\)', desc: 'cost 用 Field(ge=0)'},
+                  {pattern: 'tags:\\s*list\\[str\\]\\s*=\\s*\\[\\]', desc: 'tags: list[str] = []（可选，默认空列表）'},
+                ],
+                forbidden: [],
+                answer: 'from pydantic import BaseModel, Field\n\nclass ProductIn(BaseModel):\n    name: str = Field(min_length=1, max_length=50)\n    price: float = Field(gt=0)\n    cost: float = Field(ge=0)\n    tags: list[str] = []',
+                explain: '见 2.2：gt 是严格大于、ge 是大于等于——一字之差，语义不同。'},
+            ],
+          },
+          {
+            id: 's23', heading: '2.3 出参模型：response_model 是安检门',
+            blocks: [
+              {type: 'text', html: '<p>出参模型和入参模型的差别就一处：<strong>没有 cost</strong>。这不是疏忽，是安全设计：</p><pre><code>class ProductOut(BaseModel):\n    id: int\n    name: str\n    price: float\n    tags: list[str]\n\n@app.post("/products", status_code=201, response_model=ProductOut)\ndef create_product(product: ProductIn):\n    ...\n\n@app.get("/products", response_model=list[ProductOut])\ndef list_products():\n    ...</code></pre><p>返回值（哪怕是不小心带了 cost 的 dict）都要先过 <code>response_model</code> 这道<strong>安检门</strong>：按它声明的字段逐个输出，没声明的字段直接丢掉。<code>status_code=201</code> 表示"已创建"，语义比 200 准。</p>'},
+              {type: 'quiz', id: 'q231', kind: 'blank', ref: 's23', prompt: '返回值要先经过____的过滤再输出——没声明的字段直接丢掉，cost 就是这样出不去的。', accept: ['response_model'], explain: '见 2.3：response_model 是白名单安检门。'},
+              {type: 'quiz', id: 'q232', kind: 'choice', ref: 's23', prompt: 'status_code=201 不写会怎样？', explain: '见 2.3：不写就是默认 200，功能没错但语义不准。',
+                options: [
+                  {t: '返回默认的 200，功能没错但"已创建"的语义丢了', ok: true},
+                  {t: '接口直接报错', ok: false},
+                  {t: '自动变成 201', ok: false}]},
+              {type: 'quiz', id: 'q233', kind: 'qa', ref: 's23', prompt: 'response_model 到底起了什么作用？为什么说它是白名单？',
+                answer: '用出参模型对返回值逐字段过滤：只有模型里声明的字段才输出，没声明的（如 cost）一律丢弃。所以就算路由函数不小心把敏感字段塞进返回值，它也出不去（见 2.3）。',
+                points: ['按出参模型逐字段过滤返回值', '没声明的字段一律丢弃', '防止敏感字段泄露'],
+                explain: '见 2.3：白名单机制——声明什么才给什么。'},
+            ],
+          },
+          {
+            id: 's24', heading: '2.4 请求体的 422：loc 变成 body',
+            blocks: [
+              {type: 'text', html: '<p>把 price 传成 -1，FastAPI 返回 422：</p><pre><code>{\n  "detail": [{\n    "type": "greater_than",\n    "loc": ["body", "price"],\n    "msg": "Input should be greater than 0",\n    "input": -1\n  }]\n}</code></pre><p>对照第 1 课：loc 从 <code>["query", "age"]</code> 变成了 <code>["body", "price"]</code>——第一项告诉你错在<strong>请求体的哪个字段</strong>；嵌套模型里会更长，如 <code>["body", "items", 0, "name"]</code>。</p><p>和查询参数的另一个差异：Swagger UI 对非法查询参数会在浏览器端先拦下来，但<strong>请求体的校验它不拦</strong>——非法 body 会真的发到服务端，由 FastAPI 返回 422。</p>'},
+              {type: 'quiz', id: 'q241', kind: 'blank', ref: 's24', prompt: '请求体校验失败的 loc 形如 ["body", "price"]：第一项是____，第二项是字段名。', accept: ['body'], explain: '见 2.4：loc 第一项从 query 变成了 body。'},
+              {type: 'quiz', id: 'q242', kind: 'choice', ref: 's24', prompt: '在 Swagger Try it out 里提交 price=-1 的请求体，会发生什么？', explain: '见 2.4：Swagger 不拦请求体，非法 body 会真的到服务端。',
+                options: [
+                  {t: '请求真的发到服务端，FastAPI 返回 422', ok: true},
+                  {t: 'Swagger 在浏览器端拦截，请求发不出去', ok: false},
+                  {t: '服务端返回 200，只是字段被忽略', ok: false}]},
+              {type: 'quiz', id: 'q243', kind: 'qa', ref: 's24', prompt: '为什么查询参数的非法值 Swagger 会拦，请求体的非法值却不拦？',
+                answer: '查询参数有明确的类型和范围声明，Swagger UI 能在浏览器端做预校验（拦截是文档工具行为）；请求体是任意 JSON，Swagger 不做这种校验，所以非法 body 会真的到服务端、由 FastAPI 返回 422（见 2.4）。',
+                points: ['查询参数：Swagger 客户端预校验，发不出去', '请求体：Swagger 不拦，422 来自服务端'],
+                explain: '见 2.4：两种 422 来源不同。'},
+            ],
+          },
+          {
+            id: 's25', heading: '2.5 面试坑点与综合练习',
+            blocks: [
+              {type: 'text', html: '<p>两个面试高频坑：</p><p><strong>① 内存存储</strong>：数据存在内存 list 里，服务一重启就没了。生产要落数据库——先能说出"内存存储只适合演示"。</p><p><strong>② 可变默认值</strong>：模型字段写 <code>tags: list[str] = []</code> 是安全的，因为 Pydantic 每次校验都会做<strong>深拷贝</strong>；但普通 Python 函数的默认参数 <code>def f(x=[])</code> 是所有调用<strong>共享同一个列表</strong>——经典的坑，两处要区分。</p>'},
+              {type: 'quiz', id: 'q251', kind: 'choice', ref: 's25', prompt: '普通 Python 函数写 def f(x=[])，坑在哪里？', explain: '见 2.5：默认参数只在函数定义时创建一次，所有调用共享。',
+                options: [
+                  {t: '所有调用共享同一个列表对象，改一次全变', ok: true},
+                  {t: '每次调用都会创建新列表', ok: false},
+                  {t: 'Python 不允许列表做默认值，直接报错', ok: false}]},
+              {type: 'quiz', id: 'q252', kind: 'blank', ref: 's25', prompt: 'Pydantic 模型字段写 = [] 是安全的，因为每次校验都会做____拷贝。', accept: ['深'], explain: '见 2.5：深拷贝保证各实例的列表互不影响。'},
+              {type: 'quiz', id: 'q253', kind: 'code', ref: 's25',
+                prompt: '综合练习：补全创建商品接口——声明 <code>status_code=201</code> 和 <code>response_model=ProductOut</code>，函数里把模型转 dict、分配自增 id、存进 products 列表并返回。',
+                starter: 'from fastapi import FastAPI\nfrom pydantic import BaseModel, Field\n\napp = FastAPI(title="practice 02_body_model")\n\nclass ProductIn(BaseModel):\n    name: str = Field(min_length=1, max_length=50)\n    price: float = Field(gt=0)\n    cost: float = Field(ge=0)\n    tags: list[str] = []\n\nclass ProductOut(BaseModel):\n    id: int\n    name: str\n    price: float\n    tags: list[str]\n\nproducts = []\n\n@app.post("/products")\ndef create_product(product: ProductIn):\n    ...',
+                checks: [
+                  {pattern: '@app\\.post\\("/products",\\s*status_code\\s*=\\s*201,\\s*response_model\\s*=\\s*ProductOut\\)', desc: '声明 status_code=201 和 response_model=ProductOut'},
+                  {pattern: 'model_dump\\(\\)', desc: '用 model_dump() 把入参模型转成 dict'},
+                  {pattern: 'products\\.append', desc: '数据存进 products 列表'},
+                  {pattern: 'return', desc: '返回创建结果（会被 ProductOut 过滤）'},
+                ],
+                forbidden: [
+                  {pattern: 'response_model\\s*=\\s*ProductIn', desc: '出参模型应该是 ProductOut，不是带 cost 的 ProductIn'},
+                ],
+                answer: '@app.post("/products", status_code=201, response_model=ProductOut)\ndef create_product(product: ProductIn):\n    data = product.model_dump()\n    data["id"] = len(products) + 1\n    products.append(data)\n    return data',
+                explain: '见 2.2、2.3：入参 ProductIn 校验，出参 ProductOut 过滤——cost 只进不出。'},
+            ],
+          },
+        ],
+      },
+      {id: 'l3', num: 3, title: '路由拆分：APIRouter 与项目结构', wip: true},
+      {id: 'l4', num: 4, title: '异常处理：HTTPException 与自定义异常', wip: true},
+      {id: 'l5', num: 5, title: '依赖注入：Depends 复用逻辑', wip: true},
+      {id: 'l6', num: 6, title: '中间件与 CORS', wip: true},
+      {id: 'l7', num: 7, title: 'SQLAlchemy CRUD', wip: true},
+      {id: 'l8', num: 8, title: 'JWT 认证', wip: true},
+      {id: 'l9', num: 9, title: 'pytest 测试', wip: true},
+      {id: 'l10', num: 10, title: '完整项目分层架构', wip: true},
+      {id: 'l11', num: 11, title: '文件上传与下载', wip: true},
+      {id: 'l12', num: 12, title: '表单、Header 与 Cookie', wip: true},
+      {id: 'l13', num: 13, title: '响应进阶', wip: true},
+      {id: 'l14', num: 14, title: '后台任务', wip: true},
+      {id: 'l15', num: 15, title: '生命周期与配置', wip: true},
+      {id: 'l16', num: 16, title: 'WebSocket', wip: true},
+      {id: 'l17', num: 17, title: '部署', wip: true},
+    ];
+  </script>
+
+  <!-- 渲染与交互 -->
+  <script id="app">
+    (function () {
+      const store = FastaLogic.safeStorage();
+      const root = document.getElementById('root');
+      const storageNote = store ? '' :
+        '<p class="storage-note">当前浏览器不允许保存进度（可能是隐私模式），学习不受影响，只是刷新后进度不会保留。</p>';
+      const KIND_LABEL = {choice: '单选', blank: '填空', qa: '问答', code: '代码题'};
+      const byId = {};
+      COURSE.forEach((l) => { byId[l.id] = l; });
+
+      let lesson = null;  // 当前课
+      let states = {};    // 当前课 qId -> status
+
+      const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+      const quizBlocks = (l) => {
+        const out = [];
+        (l.sections || []).forEach((s) => s.blocks.forEach((b) => { if (b.type === 'quiz') out.push(b); }));
+        return out;
+      };
+      const quizNums = (l) => {
+        const m = {};
+        quizBlocks(l).forEach((q, i) => { m[q.id] = i + 1; });
+        return m;
+      };
+      const statesFor = (l) =>
+        FastaLogic.loadState(store, l.id, quizBlocks(l).map((q) => q.id));
+      const doneCount = (st) =>
+        Object.values(st).filter((s) => s === 'ok' || s === 'fixed').length;
+      const qById = (qid) => quizBlocks(lesson).find((q) => q.id === qid);
+
+      function statusBadge(l) {
+        const qs = quizBlocks(l);
+        const st = FastaLogic.lessonStatus(statesFor(l), qs.map((q) => q.id));
+        if (st === 'done') return '<span class="badge done">已完成</span>';
+        if (st === 'in-progress') {
+          const n = doneCount(statesFor(l));
+          return `<span class="badge doing">进行中 ${n}/${qs.length}</span>`;
+        }
+        return '<span class="badge todo">未开始</span>';
+      }
+
+      function clearAllProgress() {
+        const keys = [];
+        try {
+          for (let i = 0; i < store.length; i++) {
+            const k = store.key(i);
+            if (k && k.indexOf('fastapi-course-v1:') === 0) keys.push(k);
+          }
+        } catch (e) { return; }
+        keys.forEach((k) => { try { store.removeItem(k); } catch (e) {} });
+      }
+
+      function onClearProgress() {
+        if (!window.confirm('确定清空全部课程进度吗？此操作不可恢复。')) return;
+        clearAllProgress();
+        renderMap();
+      }
+
+      function renderMap() {
+        const cards = COURSE.map((l) => {
+          if (l.wip) {
+            return `<div class="card wip"><div class="card-num">第 ${l.num} 课</div><div class="card-title">${l.title}</div><span class="wip-badge badge">建设中</span></div>`;
+          }
+          return `<a class="card" href="#/lesson/${l.id}"><div class="card-num">第 ${l.num} 课</div><div class="card-title">${l.title}</div>${statusBadge(l)}</a>`;
+        }).join('');
+        root.innerHTML = `
+          <header class="page-head"><h1>FastAPI 交互式教程</h1><p class="subtitle">17 课覆盖面试核心：滚动到底，课学完题做完。</p></header>
+          <div class="cards">${cards}</div>
+          <footer class="page-foot"><button id="clear-progress" class="btn-ghost">清空进度</button></footer>
+          ${storageNote}`;
+      }
+
+      function quizCard(q, num, state) {
+        let body = '';
+        if (q.kind === 'choice') {
+          body = `<div class="opts">${q.options.map((o, i) =>
+            `<button class="pill" data-qid="${q.id}" data-idx="${i}">${o.t}</button>`).join('')}</div>`;
+        } else if (q.kind === 'blank') {
+          body = `<div class="blank-row"><input class="blank-input" data-qid="${q.id}" placeholder="输入答案"><button class="btn check" data-qid="${q.id}">检查</button></div>`;
+        } else if (q.kind === 'code') {
+          body = `<textarea class="code-input" data-qid="${q.id}" spellcheck="false">${esc(q.starter || '')}</textarea>
+            <div class="blank-row"><span class="muted">写完点"检查"——模式校验会告诉你差什么</span><button class="btn check" data-qid="${q.id}">检查</button></div>
+            <div class="code-checks" hidden></div>
+            <div class="qa-answer code-answer" hidden></div>`;
+        } else {
+          body = `<textarea class="qa-input" data-qid="${q.id}" placeholder="两三句话即可"></textarea><div class="qa-actions"><button class="btn reveal" data-qid="${q.id}" disabled>对照参考答案</button></div><div class="qa-answer" hidden></div>`;
+        }
+        return `<div class="quiz-card" data-qid="${q.id}" data-state="${state || ''}">
+          <div class="quiz-head"><span class="qnum">练习 ${num}</span><span class="kind-badge">${KIND_LABEL[q.kind]}</span></div>
+          <div class="prompt">${q.prompt}</div>
+          ${body}
+          <div class="explain" hidden></div>
+        </div>`;
+      }
+
+      // 把状态落到正文区的题卡上（错题回顾区的卡由 updateReview 重建）
+      function applyCardState(q, state, restoring) {
+        document.querySelectorAll(`.lesson-sec .quiz-card[data-qid="${q.id}"]`).forEach((card) => {
+          card.dataset.state = state;
+          const explain = card.querySelector('.explain');
+          const answer = card.querySelector('.qa-answer');
+          const locked = state === 'ok' || state === 'fixed';
+          if (q.kind === 'choice') {
+            const pills = card.querySelectorAll('.pill');
+            pills.forEach((p, i) => {
+              p.disabled = locked;
+              p.classList.remove('incorrect');
+              if (locked && q.options[i].ok) p.classList.add('correct');
+            });
+            if (locked) {
+              explain.hidden = false;
+              explain.className = 'explain ok';
+              explain.textContent = '✓ ' + q.explain;
+            } else if (state === 'wrong' && restoring) {
+              explain.hidden = false;
+              explain.className = 'explain wrong';
+              explain.textContent = '上次答错，再试一次。';
+            }
+          } else if (q.kind === 'blank') {
+            const input = card.querySelector('.blank-input');
+            const btn = card.querySelector('.btn.check');
+            input.classList.remove('incorrect');
+            if (locked) {
+              input.value = q.accept[0];
+              input.classList.add('correct');
+              input.disabled = true;
+              btn.disabled = true;
+              explain.hidden = false;
+              explain.className = 'explain ok';
+              explain.textContent = '✓ ' + q.explain;
+            } else if (state === 'wrong' && restoring) {
+              input.classList.add('incorrect');
+              explain.hidden = false;
+              explain.className = 'explain wrong';
+              explain.textContent = '上次答错，再想想。';
+            }
+          } else if (q.kind === 'code') {
+            const ta = card.querySelector('.code-input');
+            const btn = card.querySelector('.btn.check');
+            ta.classList.remove('incorrect');
+            if (locked) {
+              ta.value = q.answer;
+              ta.classList.add('correct');
+              ta.disabled = true;
+              btn.disabled = true;
+              answer.hidden = false;
+              answer.innerHTML = '<strong>参考代码：</strong><pre><code>' + esc(q.answer) + '</code></pre>';
+              explain.hidden = false;
+              explain.className = 'explain ok';
+              explain.textContent = '✓ ' + q.explain;
+            } else if (state === 'wrong' && restoring) {
+              ta.classList.add('incorrect');
+              explain.hidden = false;
+              explain.className = 'explain wrong';
+              explain.textContent = '上次没通过校验，再试一次。';
+            }
+          } else { // qa
+            const actions = card.querySelector('.qa-actions');
+            if (locked) {
+              answer.hidden = false;
+              answer.innerHTML = '<strong>参考答案：</strong>' + q.answer;
+              actions.hidden = true;
+              explain.hidden = false;
+              explain.className = 'explain ok';
+              explain.textContent = '✓ ' + q.explain;
+            } else if (state === 'again') {
+              answer.hidden = false;
+              answer.innerHTML = '<strong>参考答案：</strong>' + q.answer;
+              const btn = actions.querySelector('.btn');
+              if (btn) btn.disabled = true;
+              explain.hidden = false;
+              explain.className = 'explain wrong';
+              explain.textContent = '自评"再看看"——在课末错题回顾里可以重评。';
+            }
+          }
+        });
+      }
+
+      function updateProgress() {
+        const el = document.getElementById('lesson-progress');
+        if (el) el.textContent = `${doneCount(states)}/${quizBlocks(lesson).length} 题`;
+      }
+
+      function updateReview() {
+        const sec = document.getElementById('review');
+        if (!sec) return;
+        const qs = quizBlocks(lesson);
+        const qi = quizNums(lesson);
+        const hasAny = qs.some((q) => states[q.id]);
+        const list = FastaLogic.reviewList(states);
+        let html = '<h2>错题回顾</h2>';
+        if (list.length === 0) {
+          html += hasAny
+            ? '<p class="review-clear">本课错题清零 🎉</p>'
+            : '<p class="muted">答错的题和自评"再看看"的题会出现在这里。</p>';
+        } else {
+          html += list.map((qid) => {
+            const q = qs.find((x) => x.id === qid);
+            if (q.kind === 'qa') {
+              return `<div class="quiz-card" data-qid="${q.id}" data-state="${states[q.id]}">
+                <div class="quiz-head"><span class="qnum">练习 ${qi[q.id]}</span><span class="kind-badge">${KIND_LABEL[q.kind]}</span></div>
+                <div class="prompt">${q.prompt}</div>
+                <div class="qa-answer"><strong>参考答案：</strong>${q.answer}</div>
+                <div class="qa-points"><div class="pt-label">逐条对照——这次都答到了吗？</div>${q.points.map((p) =>
+                  `<label><input type="checkbox" data-qid="${q.id}"> ${p}</label>`).join('')}</div>
+                <div class="explain wrong">自评"再看看"——逐条对照要点，全勾完点"会了"。</div>
+                <div class="qa-btns"><button class="btn master" data-qid="${q.id}" disabled>会了</button></div>
+              </div>`;
+            }
+            return quizCard(q, qi[q.id], states[q.id]);
+          }).join('');
+        }
+        sec.innerHTML = html;
+      }
+
+      function applyState(qid, ev) {
+        const next = FastaLogic.nextStatus(states[qid] || null, ev);
+        states[qid] = next;
+        FastaLogic.saveState(store, lesson.id, qid, next);
+        applyCardState(qById(qid), next);
+        updateProgress();
+        updateReview();
+      }
+
+      function markWrongLive(card, text) {
+        const explain = card.querySelector('.explain');
+        explain.hidden = false;
+        explain.className = 'explain wrong';
+        explain.textContent = text;
+      }
+
+      function onPillClick(pill) {
+        const qid = pill.dataset.qid;
+        if (states[qid] === 'ok' || states[qid] === 'fixed') return; // 已锁题
+        const q = qById(qid);
+        const idx = Number(pill.dataset.idx);
+        if (q.options[idx].ok) {
+          applyState(qid, states[qid] === 'wrong' ? 'correct-retry' : 'correct-first');
+        } else {
+          if (!states[qid]) applyState(qid, 'wrong');
+          pill.classList.add('incorrect');
+          markWrongLive(pill.closest('.quiz-card'), '不对，再想想。');
+        }
+      }
+
+      function onBlankCheck(btn) {
+        const qid = btn.dataset.qid;
+        if (states[qid] === 'ok' || states[qid] === 'fixed') return;
+        const q = qById(qid);
+        const card = btn.closest('.quiz-card');
+        const input = card.querySelector('.blank-input');
+        if (FastaLogic.judgeBlank(q, input.value)) {
+          applyState(qid, states[qid] === 'wrong' ? 'correct-retry' : 'correct-first');
+        } else {
+          if (!states[qid]) applyState(qid, 'wrong');
+          input.classList.add('incorrect');
+          markWrongLive(card, '不对，再想想。');
+        }
+      }
+
+      function onCodeCheck(btn) {
+        const qid = btn.dataset.qid;
+        if (states[qid] === 'ok' || states[qid] === 'fixed') return;
+        const q = qById(qid);
+        const card = btn.closest('.quiz-card');
+        const ta = card.querySelector('.code-input');
+        const result = FastaLogic.judgeCode(q, ta.value);
+        const box = card.querySelector('.code-checks');
+        box.hidden = false;
+        box.innerHTML = result.results.map((r) =>
+          `<div class="${r.pass ? 'pass' : 'fail'}">${r.pass ? '✓' : '✗'} ${r.desc}</div>`).join('');
+        if (result.ok) {
+          applyState(qid, states[qid] === 'wrong' ? 'correct-retry' : 'correct-first');
+        } else {
+          if (!states[qid]) applyState(qid, 'wrong');
+          ta.classList.add('incorrect');
+          markWrongLive(card, '校验没全过——看清单里标 ✗ 的项，改完再检查。');
+        }
+      }
+
+      function onQaReveal(btn) {
+        const qid = btn.dataset.qid;
+        const q = qById(qid);
+        const card = btn.closest('.quiz-card');
+        const answer = card.querySelector('.qa-answer');
+        answer.hidden = false;
+        answer.innerHTML = '<strong>参考答案：</strong>' + q.answer;
+        card.querySelector('.qa-actions').innerHTML =
+          `<div class="qa-points"><div class="pt-label">逐条对照——你答到了吗？</div>${q.points.map((p) =>
+            `<label><input type="checkbox" data-qid="${qid}"> ${p}</label>`).join('')}</div>` +
+          `<div class="qa-btns"><button class="btn master" data-qid="${qid}" disabled>会了</button>` +
+          `<button class="btn-ghost again" data-qid="${qid}">再看看</button></div>`;
+      }
+
+      function renderLesson(lessonId) {
+        lesson = byId[lessonId];
+        if (!lesson || lesson.wip) { location.hash = '#/'; return; }
+        states = statesFor(lesson);
+        const qi = quizNums(lesson);
+        const sectionsHtml = lesson.sections.map((sec) => {
+          const blocksHtml = sec.blocks.map((b) => {
+            if (b.type === 'text') return `<div class="text-block">${b.html}</div>`;
+            return quizCard(b, qi[b.id], states[b.id]);
+          }).join('');
+          return `<section class="lesson-sec"><h2>${sec.heading}</h2>${blocksHtml}</section>`;
+        }).join('');
+        root.innerHTML = `
+          <div class="crumb"><a href="#/">← 课程地图</a></div>
+          <header class="lesson-head"><h1>第 ${lesson.num} 课 · ${lesson.title}</h1><span class="badge doing" id="lesson-progress"></span></header>
+          ${sectionsHtml}
+          <section class="review-sec" id="review"></section>
+          <div class="lesson-foot"><a class="btn-ghost" href="#/">← 返回课程地图</a></div>
+          ${storageNote}`;
+        quizBlocks(lesson).forEach((q) => {
+          if (states[q.id]) applyCardState(q, states[q.id], true);
+        });
+        updateProgress();
+        updateReview();
+      }
+
+      // 事件委托：root 元素本身不随 innerHTML 重建，监听器只需挂一次
+      root.addEventListener('click', (e) => {
+        const t = e.target;
+        if (!(t instanceof Element)) return;
+        if (t.classList.contains('pill')) { onPillClick(t); return; }
+        if (t.classList.contains('check')) {
+          const q = qById(t.dataset.qid);
+          if (q && q.kind === 'code') onCodeCheck(t); else onBlankCheck(t);
+          return;
+        }
+        if (t.classList.contains('reveal')) { onQaReveal(t); return; }
+        if (t.classList.contains('master')) { applyState(t.dataset.qid, states[t.dataset.qid] === 'again' ? 'mastered' : 'correct-first'); return; }
+        if (t.classList.contains('again')) { applyState(t.dataset.qid, 'again'); return; }
+        if (t.id === 'clear-progress') { onClearProgress(); }
+      });
+      root.addEventListener('input', (e) => {
+        const t = e.target;
+        if (!(t instanceof Element) || !t.classList.contains('qa-input')) return;
+        const card = t.closest('.quiz-card');
+        const btn = card.querySelector('.btn.reveal');
+        if (btn) btn.disabled = t.value.trim().length === 0;
+      });
+      // 问答要点对照：全勾完才亮"会了"
+      root.addEventListener('change', (e) => {
+        const t = e.target;
+        if (!(t instanceof Element) || t.type !== 'checkbox') return;
+        const card = t.closest('.quiz-card');
+        if (!card) return;
+        const boxes = card.querySelectorAll('.qa-points input[type="checkbox"]');
+        const master = card.querySelector('.btn.master');
+        if (master) master.disabled = ![...boxes].every((b) => b.checked);
+      });
+
+      function route() {
+        const m = (location.hash || '#/').match(/^#\/lesson\/(l\d+)$/);
+        if (m) renderLesson(m[1]); else renderMap();
+        window.scrollTo(0, 0);
+      }
+      window.addEventListener('hashchange', route);
+      route();
+    })();
+  </script>
+</body>
+</html>

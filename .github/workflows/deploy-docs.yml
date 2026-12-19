@@ -13,8 +13,9 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install mkdocs-material
-      # 把交互式 RPC 课程页面带进站点（静态单文件，mkdocs 原样拷贝）
+      # 把两个交互式课程页面带进站点（静态单文件，mkdocs 原样拷贝）
       - run: |
-          mkdir -p docs/rpc-course
+          mkdir -p docs/rpc-course docs/fastapi-course
           cp rpc-course/index.html docs/rpc-course/index.html
+          cp fastapi-course/index.html docs/fastapi-course/index.html
       - run: mkdocs gh-deploy --force
