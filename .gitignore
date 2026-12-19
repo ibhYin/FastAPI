@@ -16,3 +16,6 @@ site/
 # 系统
 .DS_Store
 .superpowers/
+
+# 内部规划文档（不进公开仓库）
+docs/superpowers/

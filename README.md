@@ -6,6 +6,8 @@
 
 📖 **配套图文教程**：<https://ibhyin.github.io/FastAPI/>（原理图 + 代码讲解 + 运行截图 + 面试问答，供复习和备面试用；闭卷练习阶段别看）
 
+🎮 **姊妹项目 · 交互式 RPC 课程**：[在线学习](https://ibhyin.github.io/FastAPI/rpc-course/)（源码在 [`rpc-course/`](rpc-course/)）——手写 RPC 框架前的必修课，单文件零依赖，双击 `index.html` 离线可学
+
 学习方法（看课循环、变式、面试口头题）见 [practice/README.md](practice/README.md)。
 
 ## 目录结构

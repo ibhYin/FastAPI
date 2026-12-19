@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RPC 手写前的必修课</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2328; margin: 0; background: #fff; }
+    #root { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; font-size: 16px; line-height: 1.7; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 18px; color: #0969da; margin: 28px 0 8px; }
+    .subtitle { color: #57606a; }
+    .page-head h1 { margin-bottom: 4px; }
+
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card { display: block; border: 1px solid #d0d7de; border-radius: 10px; padding: 14px 16px; text-decoration: none; color: inherit; background: #fff; }
+    .card.wip { opacity: .55; cursor: default; }
+    .card-num { font-size: 12px; color: #57606a; }
+    .card-title { font-weight: 600; margin: 2px 0 8px; }
+    .badge { display: inline-block; font-size: 12px; border-radius: 10px; padding: 1px 10px; }
+    .badge.todo { background: #eaeef2; color: #57606a; }
+    .badge.doing { background: #ddf4ff; color: #0969da; }
+    .badge.done { background: #dafbe1; color: #1a7f37; }
+    .wip-badge { background: #eaeef2; color: #8b949e; }
+    .page-foot { margin-top: 28px; text-align: center; }
+    .btn-ghost { border: 1px solid #d0d7de; background: none; border-radius: 6px; padding: 6px 14px; color: #57606a; cursor: pointer; }
+
+    .crumb { margin-bottom: 8px; }
+    .crumb a { color: #0969da; text-decoration: none; }
+    .lesson-head { display: flex; align-items: center; gap: 12px; }
+    .lesson-sec h2 { border-bottom: 1px solid #eaeef2; padding-bottom: 4px; }
+
+    .text-block p { margin: 8px 0; }
+    .text-block pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; }
+    th, td { border: 1px solid #d0d7de; padding: 6px 10px; text-align: left; }
+    th { background: #f6f8fa; }
+
+    .quiz-card { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+    .quiz-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .qnum { font-weight: 600; }
+    .kind-badge { background: #eaeef2; border-radius: 10px; padding: 0 8px; color: #57606a; font-size: 12px; }
+    .prompt { margin: 6px 0; }
+    .opts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .pill { text-align: left; border: 1px solid #d0d7de; border-radius: 8px; background: #fff; padding: 6px 10px; cursor: pointer; font-size: 14px; line-height: 1.5; }
+    .pill.correct { background: #dafbe1; border-color: #1a7f37; }
+    .pill.incorrect { background: #ffebe9; border-color: #cf222e; }
+    .blank-row { display: flex; gap: 8px; margin-top: 8px; }
+    .blank-input { flex: 1; border: 1px solid #d0d7de; border-radius: 6px; padding: 6px 10px; font-size: 14px; }
+    .blank-input.correct { border-color: #1a7f37; background: #dafbe1; }
+    .blank-input.incorrect { border-color: #cf222e; background: #ffebe9; }
+    .btn { border: 1px solid #0969da; background: #0969da; color: #fff; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 14px; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .qa-input { width: 100%; min-height: 64px; border: 1px solid #d0d7de; border-radius: 6px; padding: 6px 10px; font-size: 14px; font-family: inherit; line-height: 1.6; }
+    .qa-actions { margin-top: 8px; }
+    .qa-points { margin-top: 8px; font-size: 14px; background: #fff; border-radius: 4px; padding: 6px 10px; }
+    .qa-points label { display: block; margin: 4px 0; }
+    .pt-label { font-size: 13px; color: #57606a; margin-bottom: 4px; }
+    .qa-btns { display: flex; gap: 8px; margin-top: 8px; }
+    .lesson-foot { text-align: center; margin-top: 24px; }
+    a.btn-ghost { text-decoration: none; display: inline-block; }
+    .explain { margin-top: 8px; font-size: 14px; }
+    .explain.ok { color: #1a7f37; }
+    .explain.wrong { color: #cf222e; }
+    .qa-answer { margin-top: 8px; border-left: 3px solid #0969da; background: #fff; border-radius: 4px; padding: 6px 10px; font-size: 14px; }
+
+    .review-sec h2 { color: #57606a; }
+    .review-clear { color: #1a7f37; font-weight: 600; }
+    .btn.master { background: #1a7f37; border-color: #1a7f37; }
+    .btn-ghost.again { color: #57606a; }
+    .muted { color: #8b949e; font-size: 14px; }
+    .storage-note { color: #8b949e; font-size: 13px; text-align: center; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- 纯逻辑层：不碰 DOM，可被 rpc-course/test-logic.mjs 提取测试 -->
+  <script id="logic">
+    const RPCLogic = (() => {
+      const PREFIX = 'rpc-course-v1';
+
+      const normalizeBlank = (s) => String(s).trim().toLowerCase();
+
+      const judgeBlank = (q, input) =>
+        q.accept.some((a) => normalizeBlank(a) === normalizeBlank(input));
+
+      const stateKey = (lessonId, qId) => `${PREFIX}:${lessonId}:${qId}`;
+
+      // 状态转换表：ok=首次就对；fixed=错过已改对；wrong=当前答错；again=问答"再看看"
+      const nextStatus = (cur, ev) => {
+        if (ev === 'wrong') {
+          return cur === 'ok' || cur === 'fixed' ? cur : 'wrong';
+        }
+        if (ev === 'correct-first') return cur === null ? 'ok' : cur;
+        if (ev === 'correct-retry') return cur === 'wrong' ? 'fixed' : cur;
+        if (ev === 'again') return cur === 'ok' || cur === 'fixed' ? cur : 'again';
+        if (ev === 'mastered') return cur === 'again' ? 'fixed' : cur;
+        return cur;
+      };
+
+      const loadState = (store, lessonId, qIds) => {
+        const out = {};
+        try {
+          for (const qId of qIds) {
+            const raw = store.getItem(stateKey(lessonId, qId));
+            if (raw === null || raw === undefined) continue;
+            try {
+              const parsed = JSON.parse(raw);
+              if (parsed && typeof parsed.status === 'string') out[qId] = parsed.status;
+            } catch (e) { /* 坏 JSON 忽略 */ }
+          }
+        } catch (e) { /* 存储不可用：进度当空，页面照常能学 */ }
+        return out;
+      };
+
+      const saveState = (store, lessonId, qId, status) => {
+        try {
+          store.setItem(stateKey(lessonId, qId), JSON.stringify({status}));
+        } catch (e) { /* 存储不可用：放弃保存，不崩溃 */ }
+      };
+
+      const lessonStatus = (states, quizIds) => {
+        const recorded = quizIds.filter((id) => states[id]);
+        if (recorded.length === 0) return 'todo';
+        const done = quizIds.every((id) => states[id] === 'ok' || states[id] === 'fixed');
+        return done ? 'done' : 'in-progress';
+      };
+
+      const reviewList = (states) =>
+        Object.keys(states).filter((id) => states[id] === 'wrong' || states[id] === 'again');
+
+      // 浏览器禁用存储时，访问 window.localStorage 属性本身就可能抛异常——
+      // 这里统一兜底：拿不到可用存储就返回 null，页面照常能学，只是不保存进度
+      const safeStorage = () => {
+        try {
+          const s = window.localStorage;
+          const probe = '__rpc_course_probe__';
+          s.setItem(probe, '1');
+          s.removeItem(probe);
+          return s;
+        } catch (e) {
+          return null;
+        }
+      };
+
+      return {normalizeBlank, judgeBlank, stateKey, nextStatus, loadState, saveState, lessonStatus, reviewList, safeStorage};
+    })();
+  </script>
+
+  <!-- 课程数据：lessons[] → sections[] → blocks[]；block 分 text / quiz(choice|blank|qa) -->
+  <script id="course-data">
+    const COURSE = [
+      {
+        id: 'l1', num: 1, title: 'RPC 是什么', wip: false,
+        sections: [
+          {
+            id: 's11', heading: '1.1 一句话定义',
+            blocks: [
+              {type: 'text', html: '<p><strong>RPC = Remote Procedure Call</strong>，远程过程调用：<strong>调用另一台机器上的函数，写起来要像调用本地函数一样。</strong></p><p>帮你打包调用信息、发网络、收结果的那层代理，叫 <strong>stub</strong>。</p>'},
+              {type: 'quiz', id: 'q111', kind: 'choice', ref: 's11', prompt: 'RPC 的全称和含义，哪个说法是对的？', explain: '见 1.1：RPC = Remote Procedure Call，核心就一句——像调本地函数一样调远端函数。',
+                options: [
+                  {t: 'Remote Procedure Call：像调用本地函数一样，去调用远端机器上的函数', ok: true},
+                  {t: 'Remote Python Call：只有 Python 才能用的远程调用技术', ok: false},
+                  {t: '一种数据库查询协议，用来远程查表', ok: false}]},
+              {type: 'quiz', id: 'q112', kind: 'qa', ref: 's11', prompt: '用两三句话说说：本地函数调用和 RPC 远程调用，最根本的区别是什么？',
+                answer: '本地调用在同一个进程的内存里完成：参数进栈帧、CPU 直接跳到函数地址。远程调用跨机器，两边内存不共享，调用信息只能变成字节、通过网络传过去（详见 1.4）。',
+                points: ['本地调用在同一个进程的内存里完成（参数进栈帧）', '远程调用跨机器，两边内存不共享', '调用信息只能变成字节、通过网络传'],
+                explain: '见 1.1：根本区别就是"同一进程内存"变成了"跨机器走网络"。'},
+              {type: 'quiz', id: 'q113', kind: 'blank', ref: 's11', prompt: 'RPC 的中文叫____。', accept: ['远程过程调用'], explain: '见 1.1：RPC = Remote Procedure Call，中文叫远程过程调用。'},
+            ],
+          },
+          {
+            id: 's12', heading: '1.2 你已经会的 HTTP API',
+            blocks: [
+              {type: 'text', html: '<p>在 HTTP API 的世界里，调用方要发一个 <strong>HTTP 请求</strong>：请求行带着 URL 和 HTTP method，请求体装着约定好格式的数据（常见是 JSON）。用 Python 的 requests 库写出来长这样：</p><pre><code>resp = requests.post("http://10.0.0.2:8000/users/get", json={"user_id": 42})\nuser = resp.json()</code></pre><p>这种方式，调用方必须<strong>显式知道</strong>三样东西：URL、HTTP method、JSON 字段格式——错一个就 404 / 422。</p><p>RPC 的目标是把它变成这样：</p><pre><code>client = RPCClient("10.0.0.2", 9000)\nuser = client.get_user(42)  # 这个函数实际跑在 10.0.0.2 上</code></pre><p>调用方只知道<strong>函数名和参数</strong>；打包、走网络、收结果，全部由框架藏在背后。</p>'},
+              {type: 'quiz', id: 'q121', kind: 'choice', ref: 's12', prompt: '用 HTTP API 方式调用接口，调用方必须显式知道哪些东西？', explain: '见 1.2：三样缺一不可，错一个就 404 / 422。',
+                options: [
+                  {t: 'URL、HTTP method、JSON 字段格式', ok: true},
+                  {t: '只需要知道函数名', ok: false},
+                  {t: '什么都不用知道，网络自动搞定', ok: false}]},
+              {type: 'quiz', id: 'q122', kind: 'blank', ref: 's12', prompt: 'RPC 方式里，调用方只需要知道____和参数；打包、传输、收结果全由框架处理。', accept: ['函数名'], explain: '见 1.2：HTTP 方式的三样显式知识，在 RPC 里收敛成"函数名 + 参数"。'},
+              {type: 'quiz', id: 'q123', kind: 'choice', ref: 's12', prompt: '"把调用信息变成能在网络上传输的数据"，HTTP API 方式和 RPC 方式分别由谁负责？', explain: '见 1.2：HTTP 方式里 requests 的 json= 参数是调用方手工组织的；RPC 里这一步是框架干的。',
+                options: [
+                  {t: 'HTTP 方式由调用方自己组 JSON，RPC 方式由框架打包', ok: true},
+                  {t: '两种方式都要调用方自己打包', ok: false},
+                  {t: '都不用谁负责，网络自动处理', ok: false}]},
+            ],
+          },
+          {
+            id: 's13', heading: '1.3 stub：藏在调用背后的代理层',
+            blocks: [
+              {type: 'text', html: '<p>再看一遍 RPC 的目标写法：</p><pre><code>user = client.get_user(42)</code></pre><p><code>client.get_user</code> 看着像本地方法，其实它<strong>不是</strong>那个真正的函数——它是一层代理（stub）：把"我想调 get_user、参数是 42"打包成字节，通过 TCP 发给服务端，等响应回来，再把结果还原成返回值。</p><p>stub 替调用方干三类事：<strong>① 打包</strong>（函数名 + 参数变成字节）→ <strong>② 传输</strong>（发出去、等回来）→ <strong>③ 还原</strong>（字节变回 Python 对象）。调用方完全无感，以为就是一次本地调用。</p>'},
+              {type: 'quiz', id: 'q131', kind: 'choice', ref: 's13', prompt: 'stub 指的是什么？', explain: '见 1.3：stub 是调用方这侧的代理层，让远程调用看起来像本地调用。',
+                options: [
+                  {t: '调用方的代理层，替你打包、发网络、收结果', ok: true},
+                  {t: '服务端真正执行业务逻辑的那个函数', ok: false},
+                  {t: '一种网络传输协议', ok: false}]},
+              {type: 'quiz', id: 'q132', kind: 'qa', ref: 's13', prompt: 'stub 替调用方做了哪三类事？各自一句话。',
+                answer: '① 打包：把函数名和参数变成字节（序列化）；② 传输：通过 TCP 发给服务端并等待响应；③ 还原：把响应字节变回 Python 对象当返回值（见 1.3）。',
+                points: ['打包：函数名 + 参数变成字节', '传输：通过 TCP 发给服务端并等待响应', '还原：响应字节变回 Python 对象当返回值'],
+                explain: '见 1.3：打包 → 传输 → 还原，三步全被 stub 藏在 client.get_user(42) 这一行背后。'},
+              {type: 'quiz', id: 'q133', kind: 'blank', ref: 's13', prompt: 'client.get_user(42) 这行代码背后，替调用方打包、传输、还原的那层代理叫____。', accept: ['stub'], explain: '见 1.3：这层代理就是 stub。'},
+            ],
+          },
+          {
+            id: 's14', heading: '1.4 为什么需要框架：网络字节流',
+            blocks: [
+              {type: 'text', html: '<p>为什么非要一层框架？因为<strong>两台机器内存不共享，唯一通道是网络字节流</strong>。</p><p>本地调用时，参数直接进栈帧、CPU 跳到函数地址、返回值留在寄存器——全在同一个进程的内存里。换成远程调用，这条链路全断了：你没法把 Python 对象直接"递"给另一台机器，只能把信息变成字节流发送。</p>'},
+              {type: 'quiz', id: 'q141', kind: 'blank', ref: 's14', prompt: '两台机器内存不共享，它们之间唯一的通道是网络____。', accept: ['字节流'], explain: '见 1.4：这是整个 RPC 框架存在的根本原因。'},
+              {type: 'quiz', id: 'q142', kind: 'choice', ref: 's14', prompt: '本地函数调用时参数靠什么传递？远程调用时只能靠什么？', explain: '见 1.4：本地调用全在同一个进程内存里完成；远程调用只剩网络字节流这一条通道。',
+                options: [
+                  {t: '本地靠进程内存（栈帧），远程靠网络字节流', ok: true},
+                  {t: '本地靠网络，远程靠内存', ok: false},
+                  {t: '两种都靠寄存器直接共享', ok: false}]},
+              {type: 'quiz', id: 'q143', kind: 'blank', ref: 's14', prompt: '本地函数调用全程在同一个____的内存里完成。', accept: ['进程'], explain: '见 1.4：本地调用全在同一个进程的内存里。'},
+            ],
+          },
+          {
+            id: 's15', heading: '1.5 框架必须解决的 5 个问题',
+            blocks: [
+              {type: 'text', html: '<p>任何 RPC 框架都必须回答 5 个问题——这 5 个问题就是后面几课的地图：</p><table><tr><th>#</th><th>问题</th><th>靠什么解决</th></tr><tr><td>1</td><td>"调哪个函数、传什么参数"怎么变成字节？</td><td>序列化（第 4 课）</td></tr><tr><td>2</td><td>字节怎么可靠送到对方机器？</td><td>TCP（第 2 课）</td></tr><tr><td>3</td><td>TCP 是字节流、没有消息边界，怎么切出一条完整消息？</td><td>协议设计（第 3 课）。这个坑的术语叫<strong>粘包</strong>，第 2 课专讲</td></tr><tr><td>4</td><td>服务端收到字节后，怎么定位到要执行的函数？</td><td>动态调用（第 5 课）</td></tr><tr><td>5</td><td>返回值怎么沿原路变回客户端手里的结果？</td><td>问题 1~3 的反向再走一遍</td></tr></table><p>这 5 个问题里，<strong>定位函数</strong>和<strong>回传结果</strong>主要在服务端完成；序列化两端都要做；可靠传输和消息边界则贯穿两端。</p><p><strong>手写 RPC = 亲手解决这 5 个问题。</strong>学完后面几课，你就具备动手条件了。</p>'},
+              {type: 'quiz', id: 'q151', kind: 'choice', ref: 's15', prompt: '"调哪个函数、传什么参数，怎么变成字节"——这叫什么问题？', explain: '见 1.5 表格第 1 行：调用信息变字节 = 序列化。',
+                options: [
+                  {t: '序列化', ok: true},
+                  {t: '粘包', ok: false},
+                  {t: 'stub', ok: false}]},
+              {type: 'quiz', id: 'q152', kind: 'blank', ref: 's15', prompt: 'TCP 是字节流、没有消息边界，这个坑的术语叫____。', accept: ['粘包'], explain: '见 1.5 表格第 3 行：消息边界问题，术语叫粘包，第 2 课专讲。'},
+              {type: 'quiz', id: 'q153', kind: 'qa', ref: 's15', prompt: '5 个问题里，哪两个主要在服务端完成？各用一句话说明它在干什么。',
+                answer: '定位函数：服务端根据收到的函数标识，找到并调用真正执行的那个函数。回传结果：把返回值序列化成字节，沿原路发回客户端（见 1.5）。',
+                points: ['定位函数：根据函数标识找到并调用要执行的函数', '回传结果：把返回值序列化成字节沿原路发回'],
+                explain: '见 1.5 表格下面那段话：定位函数和回传结果主要在服务端完成。'},
+            ],
+          },
+        ],
+      },
+      {
+        id: 'l2', num: 2, title: 'TCP 与 socket：字节流与粘包', wip: false,
+        sections: [
+          {
+            id: 's21', heading: '2.1 TCP：可靠的字节流通道',
+            blocks: [
+              {type: 'text', html: '<p>传输层两大协议：UDP 和 TCP。RPC 选 <strong>TCP</strong>，因为它提供三个保证：① <strong>建立连接</strong>——双方先"握手"确认通道存在；② <strong>可靠有序</strong>——字节不丢、不乱序，丢了自动重传；③ 它交给你的是一条<strong>字节流</strong>，不是一条条独立的消息。</p><p>前两条是福音，第三条是坑：流式通道只保证字节按顺序流到对面，<strong>不保证一次收到多少</strong>。这个坑下一节展开。</p>'},
+              {type: 'quiz', id: 'q211', kind: 'choice', ref: 's21', prompt: 'RPC 框架在传输层选 TCP，看中的是哪组特性？', explain: '见 2.1：建立连接、可靠有序，外加一条字节流通道。',
+                options: [
+                  {t: '建立连接、可靠有序', ok: true},
+                  {t: '无连接、发完就忘', ok: false},
+                  {t: '能向多台机器广播', ok: false}]},
+              {type: 'quiz', id: 'q212', kind: 'blank', ref: 's21', prompt: 'TCP 给应用层提供的是____，不是一条条独立的消息。', accept: ['字节流'], explain: '见 2.1：字节流只保证按序到达，不管边界。'},
+              {type: 'quiz', id: 'q213', kind: 'qa', ref: 's21', prompt: '用你自己的话说说：TCP 的"可靠"指什么？',
+                answer: '不丢失：发出的字节对方最终一定能收到（丢了自动重传）；不乱序：按发送顺序到达（见 2.1）。',
+                points: ['不丢失：发出的字节对方一定能收到', '不乱序：按发送顺序到达'],
+                explain: '见 2.1：可靠 = 不丢 + 不乱序。'},
+            ],
+          },
+          {
+            id: 's22', heading: '2.2 socket：收发字节的门',
+            blocks: [
+              {type: 'text', html: '<p><strong>socket</strong> 是操作系统提供的网络编程接口，Python 里就是标准库 <code>socket</code>。服务端和客户端的用法：</p><pre><code># 服务端\nimport socket\nserver = socket.socket()\nserver.bind(("127.0.0.1", 9000))  # 占住地址和端口\nserver.listen()                   # 开始监听\nconn, addr = server.accept()      # 阻塞等客户端连上来\n\n# 客户端\nclient = socket.socket()\nclient.connect(("127.0.0.1", 9000))  # 连向服务端</code></pre><p>连接建立后，双方都用这条连接收发：<code>conn.recv(n)</code> 收、<code>sock.sendall(data)</code> 发。关键一点：<strong>收发的都是 bytes（字节）</strong>，不是字符串——<code>b"hello"</code> 才是 bytes。</p>'},
+              {type: 'quiz', id: 'q221', kind: 'choice', ref: 's22', prompt: '服务端 socket 的标准步骤顺序是？', explain: '见 2.2：bind 占地址 → listen 开始监听 → accept 等连接。',
+                options: [
+                  {t: 'bind → listen → accept', ok: true},
+                  {t: 'listen → bind → accept', ok: false},
+                  {t: 'accept → bind → listen', ok: false}]},
+              {type: 'quiz', id: 'q222', kind: 'blank', ref: 's22', prompt: 'socket 收发的数据类型都是____，写法如 b"hello"。', accept: ['bytes'], explain: '见 2.2：recv/sendall 收发的都是 bytes，不是 str。'},
+              {type: 'quiz', id: 'q223', kind: 'blank', ref: 's22', prompt: '服务端调用____方法阻塞等待客户端连上来。', accept: ['accept'], explain: '见 2.2：accept() 没等到连接前，代码停在那里。'},
+            ],
+          },
+          {
+            id: 's23', heading: '2.3 字节流没有消息边界',
+            blocks: [
+              {type: 'text', html: '<p>TCP 只保证字节按顺序到达，<strong>不记录"你发了几次 send"</strong>。<code>recv(n)</code> 的含义是"最多给我 n 字节，有多少给多少"——它拿到的是字节流里此刻已经到达的<strong>任意一段</strong>，和对方 send 的次数、边界毫无关系。</p><pre><code># 客户端\nsock.sendall(b"ABC")\nsock.sendall(b"DEF")\n\n# 服务端可能收到：b"ABCDEF"、b"ABC"、b"A"……都对\n# 取决于网络何时把字节送到、recv 何时被调用</code></pre><p>所以：<strong>消息边界要应用层自己定义</strong>——这正是第 3 课"协议设计"要干的事。</p>'},
+              {type: 'quiz', id: 'q231', kind: 'choice', ref: 's23', prompt: '客户端连发两次 sendall，服务端接收时，正确的是？', explain: '见 2.3：recv 拿到的是任意一段，和 send 的分界无关。',
+                options: [
+                  {t: 'recv 拿到的字节分界可能和 send 完全不同', ok: true},
+                  {t: 'recv 拿到的分界一定和 send 一致', ok: false},
+                  {t: '服务端一定一次收到全部数据', ok: false}]},
+              {type: 'quiz', id: 'q232', kind: 'blank', ref: 's23', prompt: 'recv(n) 的含义是"最多给我 n 字节，____"。', accept: ['有多少给多少'], explain: '见 2.3：有多少给多少，收到多少段全看当时的字节流。'},
+              {type: 'quiz', id: 'q233', kind: 'qa', ref: 's23', prompt: '一句话：为什么说"消息边界要应用层自己定义"？',
+                answer: 'TCP 只管字节按序到达，不记 send 次数；recv 拿到的是任意一段，应用层必须自己定规则，才能从字节流里切出一条完整消息（见 2.3）。',
+                points: ['TCP 只管字节按序到达，不记 send 次数', '应用层必须自己定规则，才能切出一条完整消息'],
+                explain: '见 2.3：边界信息 TCP 不管，得应用层自己带。'},
+            ],
+          },
+          {
+            id: 's24', heading: '2.4 粘包：两条消息挤成一串',
+            blocks: [
+              {type: 'text', html: '<p>给上一节的坑起名字：多条消息在字节流里<strong>挤在一起无法区分</strong>，叫<strong>粘包</strong>；一条消息被<strong>拆成两段到达</strong>，叫拆包。两者是同一件事的两面——TCP 是字节流，没有边界。</p><p>对 RPC 是致命的：客户端连发两条 JSON 消息 <code>{"a": 1}</code> 和 <code>{"b": 2}</code>，服务端一次 recv 可能拿到 <code>b\'{"a": 1}{"b": 2}\'</code>——两个 JSON 挤在一起，直接 <code>json.loads</code> 就报错，调用直接挂掉。必须解决，怎么解决第 3 课讲。</p>'},
+              {type: 'quiz', id: 'q241', kind: 'blank', ref: 's24', prompt: '多条消息在字节流里挤在一起无法区分，这个坑的术语叫____；一条消息被拆成两段则叫拆包。', accept: ['粘包'], explain: '见 2.4：粘包与拆包是同一件事的两面。'},
+              {type: 'quiz', id: 'q242', kind: 'choice', ref: 's24', prompt: "服务端一次 recv 到 b'{\"a\": 1}{\"b\": 2}'，直接 json.loads 会怎样？", explain: '见 2.4：两段 JSON 挤在一起，不构成一条合法 JSON，解析直接报错。',
+                options: [
+                  {t: '报错：这段字节不是一条合法 JSON', ok: true},
+                  {t: '正常解析出两个对象', ok: false},
+                  {t: '只解析出第一个，第二个丢弃', ok: false}]},
+              {type: 'quiz', id: 'q243', kind: 'qa', ref: 's24', prompt: '为什么说粘包和拆包是"同一件事的两面"？',
+                answer: '根源都是 TCP 是字节流、没有消息边界：多条消息可能挤在一起（粘包），一条消息也可能被拆成两段（拆包）（见 2.4）。',
+                points: ['根源都是 TCP 字节流没有消息边界', '挤在一起是粘包，拆成两段是拆包'],
+                explain: '见 2.4：一个根源，两种表现。'},
+            ],
+          },
+          {
+            id: 's25', heading: '2.5 HTTP 是怎么解决的（预告）',
+            blocks: [
+              {type: 'text', html: '<p>你用 HTTP 时从没操心过粘包，因为 HTTP 协议<strong>规定了边界</strong>：响应头里的 <strong>Content-Length</strong> 告诉你 body 有多少字节——读够这个数，就是一条完整消息。</p><p>这就是"应用层自己定边界"的现成范例。我们的 RPC 框架第 3 课就抄这个思路：<strong>自己加一个长度头</strong>。</p>'},
+              {type: 'quiz', id: 'q251', kind: 'choice', ref: 's25', prompt: 'HTTP 解决粘包的思路是？', explain: '见 2.5：长度写进头里，读够即完整。',
+                options: [
+                  {t: '告诉你每条消息的字节长度，读够即一条完整消息', ok: true},
+                  {t: '用特殊分隔符隔开每条消息', ok: false},
+                  {t: '每条消息单独建一个 TCP 连接', ok: false}]},
+              {type: 'quiz', id: 'q252', kind: 'blank', ref: 's25', prompt: 'HTTP 响应头里的____字段告诉客户端 body 有多少字节。', accept: ['Content-Length'], explain: '见 2.5：Content-Length 就是应用层定义边界的范例。'},
+              {type: 'quiz', id: 'q253', kind: 'qa', ref: 's25', prompt: '一句话：有了 TCP，为什么还需要应用层协议（HTTP 或自定义 RPC 协议）？',
+                answer: 'TCP 只负责把字节可靠、有序地送到，没有边界；应用层协议负责定义边界，才能切出一条条完整消息（见 2.5）。',
+                points: ['TCP 只负责可靠有序地送字节', '应用层协议负责定义消息边界'],
+                explain: '见 2.5：分工不同——TCP 管送达，协议管边界。'},
+            ],
+          },
+        ],
+      },
+      {
+        id: 'l3', num: 3, title: '协议设计：定长 header + 变长 body', wip: false,
+        sections: [
+          {
+            id: 's31', heading: '3.1 思路：给字节流加长度头',
+            blocks: [
+              {type: 'text', html: '<p>解决粘包的方案——每次发消息，拆成两段：<strong>头（header）</strong>固定 4 字节，里面只装一个数字：后面<strong>身体（body）</strong>有多少字节。</p><p>接收端的流程：先读够 4 字节头 → 解出长度 n → 再读够 n 字节 → 拿到一条完整消息。header 定长 + body 变长，边界写在头里，谁也不用猜。</p>'},
+              {type: 'quiz', id: 'q311', kind: 'blank', ref: 's31', prompt: '我们的 RPC 协议里，每条消息 = ____字节定长的头 + 变长的身体。', accept: ['4'], explain: '见 3.1：头固定 4 字节，只装一个长度数字。'},
+              {type: 'quiz', id: 'q312', kind: 'choice', ref: 's31', prompt: '接收端拿到字节流后的正确处理顺序是？', explain: '见 3.1：先读够头、解出长度、再读够身体。',
+                options: [
+                  {t: '先读够 4 字节头，解出长度，再读够身体', ok: true},
+                  {t: '一次 recv 尽量多拿，再猜边界', ok: false},
+                  {t: '等连接关闭后统一处理', ok: false}]},
+              {type: 'quiz', id: 'q313', kind: 'qa', ref: 's31', prompt: '为什么头必须是"定长"的？',
+                answer: '接收端必须确切知道先读多少字节才是头；头定长，才能"读够 N 字节"再从里面解出身体的长度（见 3.1）。',
+                points: ['接收端要确切知道先读多少字节才是头', '定长才能读够再解出身体长度'],
+                explain: '见 3.1：定长是"读够"二字的前提。'},
+            ],
+          },
+          {
+            id: 's32', heading: '3.2 struct：把数字变成 4 字节',
+            blocks: [
+              {type: 'text', html: '<p>头的本质是"把一个数字装进 4 字节"。Python 标准库 <strong>struct</strong> 干这个：<code>struct.pack("!I", 13)</code> 把数字 13 打包成 4 字节的 bytes（<code>!</code> 表示网络字节序即大端，<code>I</code> 表示无符号 4 字节整数）；<code>struct.unpack("!I", head)</code> 反向解出，返回元组 <code>(13,)</code>，取第 0 个。</p><pre><code>import struct\nhead = struct.pack("!I", 13)      # b\'\\x00\\x00\\x00\\r\'，正好 4 字节\nn = struct.unpack("!I", head)[0]  # 13</code></pre>'},
+              {type: 'quiz', id: 'q321', kind: 'blank', ref: 's32', prompt: '把数字打包成定长字节，用的是 Python 标准库____。', accept: ['struct'], explain: '见 3.2：struct 负责数字与定长字节的互转。'},
+              {type: 'quiz', id: 'q322', kind: 'choice', ref: 's32', prompt: 'struct.pack("!I", 13) 的返回值是什么？', explain: '见 3.2：pack 的产物是 4 字节的 bytes。',
+                options: [
+                  {t: '4 字节的 bytes', ok: true},
+                  {t: "字符串 '13'", ok: false},
+                  {t: '一个数字列表', ok: false}]},
+              {type: 'quiz', id: 'q323', kind: 'blank', ref: 's32', prompt: '格式码 "!I" 里的 I 表示无符号 ____ 字节整数。', accept: ['4'], explain: '见 3.2：I = 无符号 4 字节整数，所以头正好 4 字节。'},
+            ],
+          },
+          {
+            id: 's33', heading: '3.3 发送端：头 + 身体',
+            blocks: [
+              {type: 'text', html: '<p>发送端三步：消息体转成 bytes → 用 <code>len()</code> 求出字节数 → pack 成 4 字节头，然后 <code>sendall(head + body)</code> 一次发出。</p><pre><code>import struct\nbody = \'{"method": "get_user", "args": [42]}\'.encode()\nhead = struct.pack("!I", len(body))\nsock.sendall(head + body)</code></pre><p>注意：一次 sendall <strong>不代表</strong>对方一次收完（第 2 课的坑）——但无所谓，边界已经写进头里了，怎么拆都能拼回来。</p>'},
+              {type: 'quiz', id: 'q331', kind: 'blank', ref: 's33', prompt: '发送端用内置函数____求出消息体的字节数，再打包进头。', accept: ['len'], explain: '见 3.3：len(body) 就是身体长度。'},
+              {type: 'quiz', id: 'q332', kind: 'choice', ref: 's33', prompt: 'sendall(head + body) 一次发出，对方会一次收完吗？', explain: '见 3.3：怎么拆都行，接收端按头读够即可。',
+                options: [
+                  {t: '不一定，但没关系——长度在头里，接收端按头读够即可', ok: true},
+                  {t: '一定一次收完', ok: false},
+                  {t: '对方只能收到头，收不到身体', ok: false}]},
+              {type: 'quiz', id: 'q333', kind: 'qa', ref: 's33', prompt: '为什么"一次发出"不用关心"对方分几次收"？',
+                answer: '边界信息写在头里，不依赖 send 和 recv 次数一一对应；接收端按"读够头 → 解出长度 → 读够身体"切分，与字节怎么分批到达无关（见 3.3）。',
+                points: ['边界在头里，不靠 send/recv 次数对应', '接收端按头切分，与分批到达无关'],
+                explain: '见 3.3：这就是协议设计的价值。'},
+            ],
+          },
+          {
+            id: 's34', heading: '3.4 接收端：recv_exact',
+            blocks: [
+              {type: 'text', html: '<p>接收端需要一个辅助函数 <code>recv_exact(conn, n)</code>：循环 recv，给多少收多少、累计，直到凑够 n 字节。<code>recv</code> 返回空 bytes 说明连接断了，抛异常处理。</p><pre><code>def recv_exact(conn, n):\n    buf = b""\n    while len(buf) < n:\n        chunk = conn.recv(n - len(buf))  # 最多还差多少收多少\n        if not chunk:\n            raise ConnectionError("连接断开")\n        buf += chunk\n    return buf\n\nhead = recv_exact(conn, 4)\nn = struct.unpack("!I", head)[0]\nbody = recv_exact(conn, n)\nmsg = json.loads(body.decode())</code></pre><p>"读够头 → 解出长度 → 读够身体"，这两次 recv_exact 就是<strong>切出一条完整消息</strong>的全过程。</p>'},
+              {type: 'quiz', id: 'q341', kind: 'choice', ref: 's34', prompt: 'recv_exact 为什么要循环？', explain: '见 3.4：recv 一次可能只给需要的一部分，要累计到够。',
+                options: [
+                  {t: 'recv 一次可能只返回需要的一部分字节', ok: true},
+                  {t: '循环能让网速更快', ok: false},
+                  {t: '为了省内存', ok: false}]},
+              {type: 'quiz', id: 'q342', kind: 'blank', ref: 's34', prompt: 'recv_exact 里 recv 返回空 bytes，说明____。', accept: ['连接断开'], explain: '见 3.4：空 bytes 是连接断开的信号，抛异常处理。'},
+              {type: 'quiz', id: 'q343', kind: 'qa', ref: 's34', prompt: '按顺序说出"切出一条完整消息"的三步各自在干什么。',
+                answer: '① recv_exact(conn, 4)：凑够 4 字节拿到头；② struct.unpack：从头解出身体长度 n；③ recv_exact(conn, n)：再凑够 n 字节，得到完整消息体（见 3.4）。',
+                points: ['凑够 4 字节拿到头', '解出身体长度 n', '再凑够 n 字节得到完整身体'],
+                explain: '见 3.4：读够头 → 解出长度 → 读够身体。'},
+            ],
+          },
+          {
+            id: 's35', heading: '3.5 RPC 的消息体长什么样',
+            blocks: [
+              {type: 'text', html: '<p>"一条完整消息"的问题到此解决。消息体里装什么？用 <strong>JSON</strong>，第 1 课的三样东西全在里面：</p><pre><code>{"method": "get_user", "args": [42]}</code></pre><p>调哪个函数（method）、传什么参数（args）。序列化怎么把对象变这份 JSON、服务端怎么凭 method 找到函数——分别是第 4 课和第 5 课的内容。</p>'},
+              {type: 'quiz', id: 'q351', kind: 'blank', ref: 's35', prompt: 'RPC 的消息体用____格式，形如 {"method": "get_user", "args": [42]}。', accept: ['JSON'], explain: '见 3.5：消息体是 JSON，可读且通用。'},
+              {type: 'quiz', id: 'q352', kind: 'choice', ref: 's35', prompt: '消息体里 "args": [42] 的作用是？', explain: '见 3.5：method 定函数，args 带参数。',
+                options: [
+                  {t: '携带调用参数', ok: true},
+                  {t: '告诉服务端要调哪个函数', ok: false},
+                  {t: '标记协议版本', ok: false}]},
+              {type: 'quiz', id: 'q353', kind: 'qa', ref: 's35', prompt: '对照第 1 课的 5 问题表：本课的"头 + 身体"解决了其中哪个问题？',
+                answer: '解决了"消息边界"问题（粘包）：定长头写明身体长度，接收端能从字节流里完整切出一条消息（见 3.1、3.4）。',
+                points: ['解决的是"消息边界"问题（粘包）', '靠定长头写明身体长度来切分'],
+                explain: '见 3.1：协议设计专治粘包。'},
+            ],
+          },
+        ],
+      },
+      {
+        id: 'l4', num: 4, title: '序列化：对象变字节', wip: false,
+        sections: [
+          {
+            id: 's41', heading: '4.1 序列化是什么',
+            blocks: [
+              {type: 'text', html: '<p><strong>序列化</strong>：把内存里的对象（字典、列表、数字……）变成一串字节，好放进网络传输或存进文件。反过来把字节还原成对象，叫<strong>反序列化</strong>。它就是第 1 课 5 问题之 1——"调用信息怎么变成字节"的答案。</p><p>RPC 里最需要被序列化的，就是<strong>函数名和参数</strong>：Python 的 dict 能直接"递"给另一台机器吗？不能——内存不共享（第 1 课讲过），只能变成字节流过去。</p>'},
+              {type: 'quiz', id: 'q411', kind: 'blank', ref: 's41', prompt: '把内存对象变成字节叫____，反过来叫反序列化。', accept: ['序列化'], explain: '见 4.1：序列化 / 反序列化是一对互逆操作。'},
+              {type: 'quiz', id: 'q412', kind: 'choice', ref: 's41', prompt: 'RPC 调用里最需要被序列化的是什么？', explain: '见 4.1：函数名和参数必须变成字节才能过网络。',
+                options: [
+                  {t: '函数名和参数', ok: true},
+                  {t: '服务器的 IP 地址', ok: false},
+                  {t: 'TCP 协议头部', ok: false}]},
+              {type: 'quiz', id: 'q413', kind: 'qa', ref: 's41', prompt: '一句话：为什么函数参数必须序列化才能发过去？',
+                answer: '两台机器内存不共享，Python 对象只存在于本机内存里，要过网络只能变成字节（见 4.1）。',
+                points: ['两台机器内存不共享', 'Python 对象过网络只能以字节形式传输'],
+                explain: '见 4.1：内存不共享是根源。'},
+            ],
+          },
+          {
+            id: 's42', heading: '4.2 json：RPC 的默认选择',
+            blocks: [
+              {type: 'text', html: '<p>json 是 RPC 起步的首选：<strong>可读</strong>（人眼能看）、<strong>跨语言</strong>（任何语言都能解析）、对基础数据结构<strong>够用</strong>。用法：</p><pre><code>import json\nmsg = {"method": "get_user", "args": [42]}\nbody = json.dumps(msg).encode()   # 序列化：对象 → str → bytes\nback = json.loads(body.decode())  # 反序列化：bytes → str → 对象</code></pre><p>注意细节：<code>json.dumps</code> 产出的是 <strong>str</strong>，还要 <code>.encode()</code> 才是 bytes；json 的局限——不支持 bytes、不支持自定义类，tuple 会被转成 list。</p>'},
+              {type: 'quiz', id: 'q421', kind: 'blank', ref: 's42', prompt: 'json.dumps 产出的是____，还要 .encode() 才能走网络。', accept: ['str'], explain: '见 4.2：dumps 得到 str，encode 成 bytes 才能上网。'},
+              {type: 'quiz', id: 'q422', kind: 'choice', ref: 's42', prompt: 'json 序列化的局限是？', explain: '见 4.2：不支持 bytes 与自定义类，tuple 变 list。',
+                options: [
+                  {t: '不支持 bytes 和自定义类，tuple 会变 list', ok: true},
+                  {t: '不支持数字和字符串', ok: false},
+                  {t: '不支持字典和列表', ok: false}]},
+              {type: 'quiz', id: 'q423', kind: 'qa', ref: 's42', prompt: 'json 为什么适合做 RPC 的第一选择？',
+                answer: '可读性好、调试直观；跨语言通用；RPC 参数多是基础数据结构，json 完全够用（见 4.2）。',
+                points: ['可读性好，调试方便', '跨语言通用', '基础数据结构够用'],
+                explain: '见 4.2：简单、通用、够用，起步首选。'},
+            ],
+          },
+          {
+            id: 's43', heading: '4.3 pickle：全能但危险',
+            blocks: [
+              {type: 'text', html: '<p><strong>pickle</strong> 是 Python 私有格式：几乎能序列化一切（自定义类、bytes 都行），而且 <code>pickle.dumps</code> 的产物<strong>直接就是 bytes</strong>，不用再 encode。</p><p>但它有一条红线：<strong>绝不对不可信数据做 pickle 反序列化</strong>。反序列化时会执行字节里描述的构造逻辑，恶意构造的数据可以在你的机器上执行任意代码——这是 Python 安全课的经典案例。两端都是自己写的服务可以用，但教学框架选 json，更简单也更稳。</p>'},
+              {type: 'quiz', id: 'q431', kind: 'blank', ref: 's43', prompt: 'pickle.dumps 的返回值直接就是____，不用再 encode。', accept: ['bytes'], explain: '见 4.3：pickle 直接产 bytes，这是它比 json 方便的地方。'},
+              {type: 'quiz', id: 'q432', kind: 'choice', ref: 's43', prompt: '什么场景绝对不能用 pickle 反序列化？', explain: '见 4.3：不可信数据 = 任意代码执行风险。',
+                options: [
+                  {t: '数据来自不可信来源时', ok: true},
+                  {t: '数据特别大时', ok: false},
+                  {t: '数据是字典时', ok: false}]},
+              {type: 'quiz', id: 'q433', kind: 'qa', ref: 's43', prompt: 'pickle 的安全风险到底是什么？',
+                answer: '反序列化会执行字节里描述的构造逻辑；恶意构造的 pickle 数据可以在你的机器上执行任意代码（见 4.3）。',
+                points: ['反序列化会执行字节里描述的构造逻辑', '恶意数据可执行任意代码'],
+                explain: '见 4.3：这是它"危险"二字的来源。'},
+            ],
+          },
+          {
+            id: 's44', heading: '4.4 msgpack 与 protobuf（概念）',
+            blocks: [
+              {type: 'text', html: '<p>json 之外还有两个常见的名字，这一课只需要知道它们的位置：</p><p><strong>msgpack</strong>：可以理解为二进制版的 JSON——更小、更快，API 和 json 几乎一样。<strong>protobuf</strong>：Google 的方案，先写 <code>.proto</code> 文件定义数据结构、再生成代码，强类型、跨语言、工业级——gRPC 底层用的就是它。</p><p>选型逻辑：起步用 json；消息量大、对体积和性能敏感时上 msgpack；跨语言大型系统、需要强类型约束时上 protobuf。</p>'},
+              {type: 'quiz', id: 'q441', kind: 'choice', ref: 's44', prompt: 'gRPC 使用的序列化方案是？', explain: '见 4.4：gRPC 底层就是 protobuf。',
+                options: [
+                  {t: 'protobuf', ok: true},
+                  {t: 'pickle', ok: false},
+                  {t: 'json', ok: false}]},
+              {type: 'quiz', id: 'q442', kind: 'blank', ref: 's44', prompt: 'msgpack 可以理解为二进制版的____，更小更快。', accept: ['JSON'], explain: '见 4.4：msgpack ≈ 二进制 JSON。'},
+              {type: 'quiz', id: 'q443', kind: 'qa', ref: 's44', prompt: '什么时候会从 json 换到 msgpack / protobuf？',
+                answer: '消息量大、对体积和速度敏感时换 msgpack；跨语言大型系统、需要强类型约束时换 protobuf（见 4.4）。',
+                points: ['对体积和性能敏感时选 msgpack', '跨语言 + 强类型需求时选 protobuf'],
+                explain: '见 4.4：按需升级，起步不必上。'},
+            ],
+          },
+          {
+            id: 's45', heading: '4.5 选型落地',
+            blocks: [
+              {type: 'text', html: '<p>教学框架的决定：消息体一律 <code>json.dumps(msg).encode()</code> 发出，收到后 <code>json.loads(body.decode())</code> 还原；第 3 课那个 4 字节长度头里装的，就是这份 <strong>JSON 的字节数</strong>。</p><p>到这里，第 1 课 5 问题之 1（序列化）正式销账。</p>'},
+              {type: 'quiz', id: 'q451', kind: 'blank', ref: 's45', prompt: '框架里长度头装的是这份____的字节数。', accept: ['JSON'], explain: '见 4.5：头长 4 字节，装的数字 = JSON body 的字节数。'},
+              {type: 'quiz', id: 'q452', kind: 'choice', ref: 's45', prompt: '收到 body 字节后，还原成 Python 对象的正确调用是？', explain: '见 4.5：decode 成 str 再 loads；dumps 是反方向。',
+                options: [
+                  {t: 'json.loads(body.decode())', ok: true},
+                  {t: 'json.dumps(body)', ok: false},
+                  {t: 'pickle.loads(body)', ok: false}]},
+              {type: 'quiz', id: 'q453', kind: 'qa', ref: 's45', prompt: '对照 5 问题表：到本课为止，哪些已解决、还剩什么？',
+                answer: '已解决：可靠传输（TCP，第 2 课）、消息边界（定长头，第 3 课）、序列化（json，本课）。还剩：定位函数与回传结果，第 5 课讲（见 4.5）。',
+                points: ['已解决：可靠传输、消息边界、序列化', '还剩：定位函数、回传结果'],
+                explain: '见 4.5：5 个问题销账 3 个。'},
+            ],
+          },
+        ],
+      },
+      {
+        id: 'l5', num: 5, title: '动态调用：getattr 反射', wip: false,
+        sections: [
+          {
+            id: 's51', heading: '5.1 问题：从字符串到函数',
+            blocks: [
+              {type: 'text', html: '<p>服务端解出消息体 <code>{"method": "get_user", "args": [42]}</code> 后，<code>method</code> 只是一个<strong>字符串</strong>。怎么凭这个字符串找到真正的 Python 函数并调用它？这就是 5 问题之 4——<strong>定位函数</strong>。两条路：getattr 反射、注册函数表，接下来两节分别讲。</p>'},
+              {type: 'quiz', id: 'q511', kind: 'choice', ref: 's51', prompt: '服务端拿到 method="get_user" 字符串后，面临的问题是？', explain: '见 5.1：凭字符串定位到函数，是本课要解决的全部问题。',
+                options: [
+                  {t: '如何凭字符串找到对应的函数并调用', ok: true},
+                  {t: '如何把字节变成对象', ok: false},
+                  {t: '如何监听端口', ok: false}]},
+              {type: 'quiz', id: 'q512', kind: 'qa', ref: 's51', prompt: '为什么不写一堆 if method == "get_user" 硬编码到底？',
+                answer: '每加一个远程函数就要改一遍分发代码，难维护；用通用机制（反射/注册表）能自动适配新函数（见 5.1）。',
+                points: ['每加一个函数就要改分发代码，难维护', '通用机制能自动适配新函数'],
+                explain: '见 5.1：硬编码是框架的大忌。'},
+            ],
+          },
+          {
+            id: 's52', heading: '5.2 getattr：按名字取属性',
+            blocks: [
+              {type: 'text', html: '<p>内置函数 <strong>getattr</strong>(obj, "name") 按字符串取对象的属性——属性是方法时，拿到的就是那个方法本身：</p><pre><code>class Handler:\n    def get_user(self, uid):\n        return {"id": uid, "name": "yin"}\n\nh = Handler()\nfunc = getattr(h, "get_user")  # 按字符串拿到方法\nresult = func(42)              # 再传参调用</code></pre><p>属性不存在时 getattr 抛 <code>AttributeError</code>；给第三个参数可给默认值：<code>getattr(obj, name, None)</code> 拿不到返回 None。这种"凭字符串拿对象成员"的机制统称<strong>反射</strong>。</p>'},
+              {type: 'quiz', id: 'q521', kind: 'blank', ref: 's52', prompt: '按字符串取对象属性的内置函数是____。', accept: ['getattr'], explain: '见 5.2：getattr(obj, "name")。'},
+              {type: 'quiz', id: 'q522', kind: 'choice', ref: 's52', prompt: 'getattr(h, "no_such") 会发生什么？', explain: '见 5.2：属性不存在抛 AttributeError，除非给第三个默认值参数。',
+                options: [
+                  {t: '抛 AttributeError', ok: true},
+                  {t: '返回 None', ok: false},
+                  {t: '返回空字符串', ok: false}]},
+              {type: 'quiz', id: 'q523', kind: 'qa', ref: 's52', prompt: 'getattr(h, "get_user") 返回的是什么？',
+                answer: '返回的是绑定方法本身，不是调用结果；拿到后还要自己传参调用才会执行（见 5.2）。',
+                points: ['返回的是方法本身，不是调用结果', '拿到后要传参调用才执行'],
+                explain: '见 5.2：getattr 只负责"拿到"，不负责"执行"。'},
+            ],
+          },
+          {
+            id: 's53', heading: '5.3 注册函数表',
+            blocks: [
+              {type: 'text', html: '<p>第二条路不靠反射：自己维护一个<strong>字典</strong>当注册表，方法名 → 函数。用装饰器登记最顺手：</p><pre><code>TABLE = {}\n\ndef rpc(method):\n    def deco(func):\n        TABLE[method] = func   # 登记\n        return func            # 原样返回，不影响正常使用\n    return deco\n\n@rpc("get_user")\ndef get_user(uid):\n    return {"id": uid}\n\nTABLE["get_user"](42)  # 分发时直取调用</code></pre><p>它比 getattr 多一层好处：<strong>只有注册过的函数才暴露给远程</strong>，其他内部函数天然被挡住，是一层可控的安全边界。</p>'},
+              {type: 'quiz', id: 'q531', kind: 'blank', ref: 's53', prompt: '注册表本质是一个 Python____：方法名 → 函数。', accept: ['字典'], explain: '见 5.3：TABLE 就是一个 dict。'},
+              {type: 'quiz', id: 'q532', kind: 'choice', ref: 's53', prompt: '注册表方案比 getattr 多出来的好处是？', explain: '见 5.3：注册过的才暴露，天然是安全边界。',
+                options: [
+                  {t: '只有注册过的函数才暴露给远程，更可控', ok: true},
+                  {t: '运行速度一定更快', ok: false},
+                  {t: '函数不需要名字', ok: false}]},
+              {type: 'quiz', id: 'q533', kind: 'qa', ref: 's53', prompt: '装饰器 @rpc("get_user") 在这段代码里干了什么？',
+                answer: '把 get_user 登记进 TABLE 字典（键为 "get_user"），然后原样返回函数本身，不影响它作为普通函数使用（见 5.3）。',
+                points: ['把函数登记进 TABLE 字典', '原样返回函数，不影响正常调用'],
+                explain: '见 5.3：登记 + 原样返回，装饰器的标准写法。'},
+            ],
+          },
+          {
+            id: 's54', heading: '5.4 参数展开：func(*args)',
+            blocks: [
+              {type: 'text', html: '<p>拿到 func 后，客户端传来的 args 是个列表 <code>[42]</code>，怎么变成 <code>func(42)</code>？Python 的 <code>*</code> 拆包：把列表<strong>展开</strong>成一个个位置参数。</p><pre><code>args = [42]\nresult = func(*args)   # 等价于 func(42)\n\nargs = [1, 2]\nfunc(*args)            # 等价于 func(1, 2)</code></pre><p>如果客户端按参数名传参（<code>"kwargs": {"uid": 42}</code>），就用 <code>func(**kwargs)</code>。教学框架约定：起步只支持位置参数。</p>'},
+              {type: 'quiz', id: 'q541', kind: 'blank', ref: 's54', prompt: 'func(*args) 里的 * 会把列表____成一个个位置参数。', accept: ['展开'], explain: '见 5.4：* 拆包，把列表展开成位置参数。'},
+              {type: 'quiz', id: 'q542', kind: 'choice', ref: 's54', prompt: 'args = [1, 2] 时，func(*args) 等价于？', explain: '见 5.4：*args 把 [1, 2] 展开成 func(1, 2)。',
+                options: [
+                  {t: 'func(1, 2)', ok: true},
+                  {t: 'func([1, 2])', ok: false},
+                  {t: 'func(1)(2)', ok: false}]},
+              {type: 'quiz', id: 'q543', kind: 'qa', ref: 's54', prompt: '客户端传的参数个数和服务端函数签名对不上，会发生什么？框架该怎么办？',
+                answer: '调用时会抛 TypeError；框架要把这类异常抓住，作为错误消息回传给客户端，而不是让服务端崩掉（见 5.4、5.5）。',
+                points: ['调用抛 TypeError', '框架抓住异常回传错误消息'],
+                explain: '见 5.4：参数不匹配是最常见的调用错误。'},
+            ],
+          },
+          {
+            id: 's55', heading: '5.5 安全阀：查不到与出错',
+            blocks: [
+              {type: 'text', html: '<p>两种坏情况必须有兜底：<strong>method 不存在</strong>（注册表里没有 / getattr 返回 None）→ 回一条错误消息，服务端继续活着；<strong>执行中抛异常</strong>（参数不对、业务出错）→ 用 try/<strong>except</strong> 抓住，把错误信息序列化回传。</p><p>原则：<strong>服务端是长期运行的</strong>，一个坏请求不能弄死它——它倒了，所有客户端都挂。</p>'},
+              {type: 'quiz', id: 'q551', kind: 'choice', ref: 's55', prompt: '客户端调用了一个不存在的 method，服务端的正确做法是？', explain: '见 5.5：回错误消息、继续服务，绝不崩。',
+                options: [
+                  {t: '回一条错误消息，继续服务', ok: true},
+                  {t: '崩溃退出', ok: false},
+                  {t: '忽略请求不作任何回应', ok: false}]},
+              {type: 'quiz', id: 'q552', kind: 'blank', ref: 's55', prompt: '执行函数时用 try/____ 抓住异常，把错误信息回传给客户端。', accept: ['except'], explain: '见 5.5：try/except 是服务端不死身的法宝。'},
+              {type: 'quiz', id: 'q553', kind: 'qa', ref: 's55', prompt: '为什么服务端必须把异常"接住"，而不是让它崩？',
+                answer: '服务端是长期运行的公共程序，崩了所有客户端都不可用；接住异常并回传，调用方也能确切知道哪里错了（见 5.5）。',
+                points: ['服务端崩了所有人都不可用', '错误回传让调用方知道哪里错了'],
+                explain: '见 5.5：健壮性是框架的底线。'},
+            ],
+          },
+        ],
+      },
+      {
+        id: 'l6', num: 6, title: '工程化：并发、超时与注册中心', wip: false,
+        sections: [
+          {
+            id: 's61', heading: '6.1 并发：同时服务多个客户端',
+            blocks: [
+              {type: 'text', html: '<p>现在的服务端 <code>accept()</code> 之后一直在伺候一条连接，第二个客户端只能干等。解法：<strong>每来一个连接，开一个线程</strong>去处理它，主循环立刻回到 accept 继续接客：</p><pre><code>import threading\n\nwhile True:\n    conn, addr = server.accept()\n    threading.Thread(target=handle, args=(conn,)).start()</code></pre><p>线程不是无限的——每个线程都吃内存和调度成本，实践中用<strong>线程池</strong>限制并发数量。Python 还有 asyncio 这条异步路线，思路不同、目标相同。概念层记住一句话：并发 = 同时招呼多个客户端。</p>'},
+              {type: 'quiz', id: 'q611', kind: 'choice', ref: 's61', prompt: '当前服务端同时只能服务一个客户端，原因是什么？', explain: '见 6.1：处理连接的代码把主循环堵死了。',
+                options: [
+                  {t: '处理连接的代码阻塞了主循环', ok: true},
+                  {t: 'TCP 不支持多个客户端连接', ok: false},
+                  {t: '端口号只能被一个程序使用', ok: false}]},
+              {type: 'quiz', id: 'q612', kind: 'blank', ref: 's61', prompt: '每来一个连接就开一个____去处理，主循环继续 accept。', accept: ['线程'], explain: '见 6.1：threading.Thread 每连接一线程。'},
+              {type: 'quiz', id: 'q613', kind: 'qa', ref: 's61', prompt: '为什么不"无限开线程"？',
+                answer: '每个线程都消耗内存和调度成本，连接一多系统先垮；实践中用线程池限制并发数量（见 6.1）。',
+                points: ['每个线程消耗内存和调度成本', '用线程池限制并发数量'],
+                explain: '见 6.1：资源有限，并发要有上限。'},
+            ],
+          },
+          {
+            id: 's62', heading: '6.2 超时：网络会丢会慢',
+            blocks: [
+              {type: 'text', html: '<p>网络不完美：对方卡死、网线被拔，<code>recv</code> 可能<strong>永远阻塞</strong>。给 socket 设超时：<code>sock.settimeout(5)</code>——5 秒没等到就抛 <code>socket.timeout</code> 异常，代码有机会做别的（重试/报错）。</p><p>客户端调用要有超时 + 有限重试。重试前先想一件事：重复调用会不会出事？<code>get_user</code> 再调一次无害；"下单"这种再调一次就出两条订单——这个性质叫<strong>幂等性</strong>，知道概念即可。</p>'},
+              {type: 'quiz', id: 'q621', kind: 'blank', ref: 's62', prompt: '调用 socket 的____方法可以设置超时时间，避免 recv 永远阻塞。', accept: ['settimeout'], explain: '见 6.2：settimeout(n) 超时抛异常。'},
+              {type: 'quiz', id: 'q622', kind: 'choice', ref: 's62', prompt: '客户端重试请求前，要先考虑什么？', explain: '见 6.2：非幂等的调用不敢盲目重试。',
+                options: [
+                  {t: '重复调用会不会造成副作用（幂等性）', ok: true},
+                  {t: '网络带宽够不够', ok: false},
+                  {t: '服务端有没有日志', ok: false}]},
+              {type: 'quiz', id: 'q623', kind: 'qa', ref: 's62', prompt: '举一个 recv 可能永远阻塞的场景。',
+                answer: '对方进程僵死或机器突然断网，既没发数据也没关闭连接；服务端没设超时，recv 就一直等下去（见 6.2）。',
+                points: ['对方异常退出且未关闭连接', '没设超时就会一直等'],
+                explain: '见 6.2：超时就是给"等不到"留出口。'},
+            ],
+          },
+          {
+            id: 's63', heading: '6.3 注册中心：服务地址谁来管',
+            blocks: [
+              {type: 'text', html: '<p>客户端连服务端要 IP + 端口。只有一个服务时写死配置即可；服务一多、地址一换，写死就脆。行业方案：<strong>注册中心</strong>。服务端启动时把"我叫 user-service，地址是 x:x"登记上去，并定期发<strong>心跳</strong>续约（证明我还活着）；客户端按服务名去查，拿最新可用地址。这个过程叫<strong>服务发现</strong>。</p>'},
+              {type: 'quiz', id: 'q631', kind: 'blank', ref: 's63', prompt: '服务端定期向注册中心发____证明自己还活着（续约）。', accept: ['心跳'], explain: '见 6.3：心跳停了，注册中心就把地址摘掉。'},
+              {type: 'quiz', id: 'q632', kind: 'choice', ref: 's63', prompt: '注册中心解决的问题是？', explain: '见 6.3：服务发现——按名字查最新地址。',
+                options: [
+                  {t: '客户端如何拿到服务的最新可用地址', ok: true},
+                  {t: '序列化的速度问题', ok: false},
+                  {t: 'TCP 粘包问题', ok: false}]},
+              {type: 'quiz', id: 'q633', kind: 'qa', ref: 's63', prompt: '把服务地址写死在配置里，什么情况下会出问题？',
+                answer: '服务迁移或扩容后地址变了，所有客户端配置都得跟着改；多实例部署时客户端根本不知道有哪些可用地址（见 6.3）。',
+                points: ['地址变更后配置全部要改', '多实例时客户端不知道可用地址列表'],
+                explain: '见 6.3：写死配置撑不起动态环境。'},
+            ],
+          },
+          {
+            id: 's64', heading: '6.4 负载均衡（概念）',
+            blocks: [
+              {type: 'text', html: '<p>同一个服务跑了 3 个实例，请求该给谁？最简单的两个策略：<strong>轮询</strong>——挨个分派（1 号、2 号、3 号、再回 1 号）；随机——每次随机挑一个。客户端从注册中心查回一批地址后，按策略挑一个发起调用。真实系统还有加权、一致性哈希等花样，概念层知道轮询即可。</p>'},
+              {type: 'quiz', id: 'q641', kind: 'blank', ref: 's64', prompt: '挨个分派请求的策略叫____。', accept: ['轮询'], explain: '见 6.4：轮询是最简单的负载均衡策略。'},
+              {type: 'quiz', id: 'q642', kind: 'choice', ref: 's64', prompt: '3 个实例纯轮询（1→2→3→1→…），第 5 个请求给谁？', explain: '见 6.4：5 mod 3 = 2，落到第 2 个实例。',
+                options: [
+                  {t: '第 2 个实例', ok: true},
+                  {t: '一定是第 1 个实例', ok: false},
+                  {t: '每台各收到一份', ok: false}]},
+              {type: 'quiz', id: 'q643', kind: 'qa', ref: 's64', prompt: '一句话：负载均衡在 RPC 里解决什么问题？',
+                answer: '把请求分摊到多个实例上，避免单实例过载，提高整体吞吐（见 6.4）。',
+                points: ['分摊请求压力到多实例', '避免单实例过载'],
+                explain: '见 6.4：多实例+策略 = 扛得住。'},
+            ],
+          },
+          {
+            id: 's65', heading: '6.5 毕业：你已具备手写 RPC v0 的全部知识',
+            blocks: [
+              {type: 'text', html: '<p>对照第 1 课的 5 个问题逐个销账：</p><table><tr><th>问题</th><th>解法（哪一课）</th></tr><tr><td>可靠传输</td><td>TCP（第 2 课）</td></tr><tr><td>消息边界</td><td>4 字节定长头 + recv_exact（第 3 课）</td></tr><tr><td>序列化</td><td>json（第 4 课）</td></tr><tr><td>定位函数</td><td>getattr / 注册表 + *args 展开（第 5 课）</td></tr><tr><td>回传结果</td><td>结果同样 json 序列化，加同样的长度头发回去（本课销账）</td></tr></table><p>外圈还有并发、超时、注册中心。接下来按你的闭卷练习规则，亲手把这个 Python 版 RPC v0 写出来。</p>'},
+              {type: 'quiz', id: 'q651', kind: 'choice', ref: 's65', prompt: '"回传结果"问题的解法是？', explain: '见 6.5：同一套协议反向走一遍——序列化 + 长度头。',
+                options: [
+                  {t: '结果 json 序列化后，加同样的长度头发回去', ok: true},
+                  {t: '另开一条 TCP 连接专门传结果', ok: false},
+                  {t: '结果不需要回传', ok: false}]},
+              {type: 'quiz', id: 'q652', kind: 'blank', ref: 's65', prompt: '第 1 课 5 问题中，"可靠传输"由____保证。', accept: ['TCP'], explain: '见 6.5：可靠有序是 TCP 的本职。'},
+              {type: 'quiz', id: 'q653', kind: 'qa', ref: 's65', prompt: '面试官问："你手写过 RPC？讲讲要解决哪几个问题。"请按 5 个问题各一句话作答。',
+                answer: '① 序列化：调用信息（函数名+参数）用 json 变字节；② 可靠传输：交给 TCP；③ 消息边界：4 字节定长头写明身体长度，recv_exact 读够；④ 定位函数：getattr/注册表 + *args 展开调用；⑤ 回传结果：同协议反向发回（见 6.5）。',
+                points: ['序列化：调用信息用 json 变字节', '可靠传输：交给 TCP', '消息边界：定长头 + 读够即完整', '定位函数：getattr/注册表 + *args', '回传结果：同协议反向发回'],
+                explain: '见 6.5：这张表就是你面试讲项目的骨架。'},
+            ],
+          },
+        ],
+      },
+    ];
+  </script>
+
+  <!-- 渲染与交互 -->
+  <script id="app">
+    (function () {
+      const store = RPCLogic.safeStorage();
+      const root = document.getElementById('root');
+      const storageNote = store ? '' :
+        '<p class="storage-note">当前浏览器不允许保存进度（可能是隐私模式），学习不受影响，只是刷新后进度不会保留。</p>';
+      const KIND_LABEL = {choice: '单选', blank: '填空', qa: '问答'};
+      const byId = {};
+      COURSE.forEach((l) => { byId[l.id] = l; });
+
+      let lesson = null;  // 当前课
+      let states = {};    // 当前课 qId -> status
+
+      const quizBlocks = (l) => {
+        const out = [];
+        (l.sections || []).forEach((s) => s.blocks.forEach((b) => { if (b.type === 'quiz') out.push(b); }));
+        return out;
+      };
+      const quizNums = (l) => {
+        const m = {};
+        quizBlocks(l).forEach((q, i) => { m[q.id] = i + 1; });
+        return m;
+      };
+      const statesFor = (l) =>
+        RPCLogic.loadState(store, l.id, quizBlocks(l).map((q) => q.id));
+      const doneCount = (st) =>
+        Object.values(st).filter((s) => s === 'ok' || s === 'fixed').length;
+      const qById = (qid) => quizBlocks(lesson).find((q) => q.id === qid);
+
+      function statusBadge(l) {
+        const qs = quizBlocks(l);
+        const st = RPCLogic.lessonStatus(statesFor(l), qs.map((q) => q.id));
+        if (st === 'done') return '<span class="badge done">已完成</span>';
+        if (st === 'in-progress') {
+          const n = doneCount(statesFor(l));
+          return `<span class="badge doing">进行中 ${n}/${qs.length}</span>`;
+        }
+        return '<span class="badge todo">未开始</span>';
+      }
+
+      function clearAllProgress() {
+        const keys = [];
+        try {
+          for (let i = 0; i < store.length; i++) {
+            const k = store.key(i);
+            if (k && k.indexOf('rpc-course-v1:') === 0) keys.push(k);
+          }
+        } catch (e) { return; }
+        keys.forEach((k) => { try { store.removeItem(k); } catch (e) {} });
+      }
+
+      function onClearProgress() {
+        if (!window.confirm('确定清空全部课程进度吗？此操作不可恢复。')) return;
+        clearAllProgress();
+        renderMap();
+      }
+
+      function renderMap() {
+        const cards = COURSE.map((l) => {
+          if (l.wip) {
+            return `<div class="card wip"><div class="card-num">第 ${l.num} 课</div><div class="card-title">${l.title}</div><span class="wip-badge badge">建设中</span></div>`;
+          }
+          return `<a class="card" href="#/lesson/${l.id}"><div class="card-num">第 ${l.num} 课</div><div class="card-title">${l.title}</div>${statusBadge(l)}</a>`;
+        }).join('');
+        root.innerHTML = `
+          <header class="page-head"><h1>RPC 手写前的必修课</h1><p class="subtitle">学完 6 课，你就具备动手写 RPC 框架的全部知识了。</p></header>
+          <div class="cards">${cards}</div>
+          <footer class="page-foot"><button id="clear-progress" class="btn-ghost">清空进度</button></footer>
+          ${storageNote}`;
+      }
+
+      function quizCard(q, num, state) {
+        let body = '';
+        if (q.kind === 'choice') {
+          body = `<div class="opts">${q.options.map((o, i) =>
+            `<button class="pill" data-qid="${q.id}" data-idx="${i}">${o.t}</button>`).join('')}</div>`;
+        } else if (q.kind === 'blank') {
+          body = `<div class="blank-row"><input class="blank-input" data-qid="${q.id}" placeholder="输入答案"><button class="btn check" data-qid="${q.id}">检查</button></div>`;
+        } else {
+          body = `<textarea class="qa-input" data-qid="${q.id}" placeholder="两三句话即可"></textarea><div class="qa-actions"><button class="btn reveal" data-qid="${q.id}" disabled>对照参考答案</button></div><div class="qa-answer" hidden></div>`;
+        }
+        return `<div class="quiz-card" data-qid="${q.id}" data-state="${state || ''}">
+          <div class="quiz-head"><span class="qnum">练习 ${num}</span><span class="kind-badge">${KIND_LABEL[q.kind]}</span></div>
+          <div class="prompt">${q.prompt}</div>
+          ${body}
+          <div class="explain" hidden></div>
+        </div>`;
+      }
+
+      // 把状态落到正文区的题卡上（错题回顾区的卡由 updateReview 重建）
+      function applyCardState(q, state, restoring) {
+        document.querySelectorAll(`.lesson-sec .quiz-card[data-qid="${q.id}"]`).forEach((card) => {
+          card.dataset.state = state;
+          const explain = card.querySelector('.explain');
+          const answer = card.querySelector('.qa-answer');
+          const locked = state === 'ok' || state === 'fixed';
+          if (q.kind === 'choice') {
+            const pills = card.querySelectorAll('.pill');
+            pills.forEach((p, i) => {
+              p.disabled = locked;
+              p.classList.remove('incorrect');
+              if (locked && q.options[i].ok) p.classList.add('correct');
+            });
+            if (locked) {
+              explain.hidden = false;
+              explain.className = 'explain ok';
+              explain.textContent = '✓ ' + q.explain;
+            } else if (state === 'wrong' && restoring) {
+              explain.hidden = false;
+              explain.className = 'explain wrong';
+              explain.textContent = '上次答错，再试一次。';
+            }
+          } else if (q.kind === 'blank') {
+            const input = card.querySelector('.blank-input');
+            const btn = card.querySelector('.btn.check');
+            input.classList.remove('incorrect');
+            if (locked) {
+              input.value = q.accept[0];
+              input.classList.add('correct');
+              input.disabled = true;
+              btn.disabled = true;
+              explain.hidden = false;
+              explain.className = 'explain ok';
+              explain.textContent = '✓ ' + q.explain;
+            } else if (state === 'wrong' && restoring) {
+              input.classList.add('incorrect');
+              explain.hidden = false;
+              explain.className = 'explain wrong';
+              explain.textContent = '上次答错，再想想。';
+            }
+          } else { // qa
+            const actions = card.querySelector('.qa-actions');
+            if (locked) {
+              answer.hidden = false;
+              answer.innerHTML = '<strong>参考答案：</strong>' + q.answer;
+              actions.hidden = true;
+              explain.hidden = false;
+              explain.className = 'explain ok';
+              explain.textContent = '✓ ' + q.explain;
+            } else if (state === 'again') {
+              answer.hidden = false;
+              answer.innerHTML = '<strong>参考答案：</strong>' + q.answer;
+              const btn = actions.querySelector('.btn');
+              if (btn) btn.disabled = true;
+              explain.hidden = false;
+              explain.className = 'explain wrong';
+              explain.textContent = '自评"再看看"——在课末错题回顾里可以重评。';
+            }
+          }
+        });
+      }
+
+      function updateProgress() {
+        const el = document.getElementById('lesson-progress');
+        if (el) el.textContent = `${doneCount(states)}/${quizBlocks(lesson).length} 题`;
+      }
+
+      function updateReview() {
+        const sec = document.getElementById('review');
+        if (!sec) return;
+        const qs = quizBlocks(lesson);
+        const qi = quizNums(lesson);
+        const hasAny = qs.some((q) => states[q.id]);
+        const list = RPCLogic.reviewList(states);
+        let html = '<h2>错题回顾</h2>';
+        if (list.length === 0) {
+          html += hasAny
+            ? '<p class="review-clear">本课错题清零 🎉</p>'
+            : '<p class="muted">答错的题和自评"再看看"的题会出现在这里。</p>';
+        } else {
+          html += list.map((qid) => {
+            const q = qs.find((x) => x.id === qid);
+            if (q.kind === 'qa') {
+              return `<div class="quiz-card" data-qid="${q.id}" data-state="${states[q.id]}">
+                <div class="quiz-head"><span class="qnum">练习 ${qi[q.id]}</span><span class="kind-badge">${KIND_LABEL[q.kind]}</span></div>
+                <div class="prompt">${q.prompt}</div>
+                <div class="qa-answer"><strong>参考答案：</strong>${q.answer}</div>
+                <div class="qa-points"><div class="pt-label">逐条对照——这次都答到了吗？</div>${q.points.map((p) =>
+                  `<label><input type="checkbox" data-qid="${q.id}"> ${p}</label>`).join('')}</div>
+                <div class="explain wrong">自评"再看看"——逐条对照要点，全勾完点"会了"。</div>
+                <div class="qa-btns"><button class="btn master" data-qid="${q.id}" disabled>会了</button></div>
+              </div>`;
+            }
+            return quizCard(q, qi[q.id], states[q.id]);
+          }).join('');
+        }
+        sec.innerHTML = html;
+      }
+
+      function applyState(qid, ev) {
+        const next = RPCLogic.nextStatus(states[qid] || null, ev);
+        states[qid] = next;
+        RPCLogic.saveState(store, lesson.id, qid, next);
+        applyCardState(qById(qid), next);
+        updateProgress();
+        updateReview();
+      }
+
+      function markWrongLive(card, text) {
+        const explain = card.querySelector('.explain');
+        explain.hidden = false;
+        explain.className = 'explain wrong';
+        explain.textContent = text;
+      }
+
+      function onPillClick(pill) {
+        const qid = pill.dataset.qid;
+        if (states[qid] === 'ok' || states[qid] === 'fixed') return; // 已锁题
+        const q = qById(qid);
+        const idx = Number(pill.dataset.idx);
+        if (q.options[idx].ok) {
+          applyState(qid, states[qid] === 'wrong' ? 'correct-retry' : 'correct-first');
+        } else {
+          if (!states[qid]) applyState(qid, 'wrong');
+          pill.classList.add('incorrect');
+          markWrongLive(pill.closest('.quiz-card'), '不对，再想想。');
+        }
+      }
+
+      function onBlankCheck(btn) {
+        const qid = btn.dataset.qid;
+        if (states[qid] === 'ok' || states[qid] === 'fixed') return;
+        const q = qById(qid);
+        const card = btn.closest('.quiz-card');
+        const input = card.querySelector('.blank-input');
+        if (RPCLogic.judgeBlank(q, input.value)) {
+          applyState(qid, states[qid] === 'wrong' ? 'correct-retry' : 'correct-first');
+        } else {
+          if (!states[qid]) applyState(qid, 'wrong');
+          input.classList.add('incorrect');
+          markWrongLive(card, '不对，再想想。');
+        }
+      }
+
+      function onQaReveal(btn) {
+        const qid = btn.dataset.qid;
+        const q = qById(qid);
+        const card = btn.closest('.quiz-card');
+        const answer = card.querySelector('.qa-answer');
+        answer.hidden = false;
+        answer.innerHTML = '<strong>参考答案：</strong>' + q.answer;
+        card.querySelector('.qa-actions').innerHTML =
+          `<div class="qa-points"><div class="pt-label">逐条对照——你答到了吗？</div>${q.points.map((p) =>
+            `<label><input type="checkbox" data-qid="${qid}"> ${p}</label>`).join('')}</div>` +
+          `<div class="qa-btns"><button class="btn master" data-qid="${qid}" disabled>会了</button>` +
+          `<button class="btn-ghost again" data-qid="${qid}">再看看</button></div>`;
+      }
+
+      function renderLesson(lessonId) {
+        lesson = byId[lessonId];
+        if (!lesson || lesson.wip) { location.hash = '#/'; return; }
+        states = statesFor(lesson);
+        const qi = quizNums(lesson);
+        const sectionsHtml = lesson.sections.map((sec) => {
+          const blocksHtml = sec.blocks.map((b) => {
+            if (b.type === 'text') return `<div class="text-block">${b.html}</div>`;
+            return quizCard(b, qi[b.id], states[b.id]);
+          }).join('');
+          return `<section class="lesson-sec"><h2>${sec.heading}</h2>${blocksHtml}</section>`;
+        }).join('');
+        root.innerHTML = `
+          <div class="crumb"><a href="#/">← 课程地图</a></div>
+          <header class="lesson-head"><h1>第 ${lesson.num} 课 · ${lesson.title}</h1><span class="badge doing" id="lesson-progress"></span></header>
+          ${sectionsHtml}
+          <section class="review-sec" id="review"></section>
+          <div class="lesson-foot"><a class="btn-ghost" href="#/">← 返回课程地图</a></div>
+          ${storageNote}`;
+        quizBlocks(lesson).forEach((q) => {
+          if (states[q.id]) applyCardState(q, states[q.id], true);
+        });
+        updateProgress();
+        updateReview();
+      }
+
+      // 事件委托：root 元素本身不随 innerHTML 重建，监听器只需挂一次
+      root.addEventListener('click', (e) => {
+        const t = e.target;
+        if (!(t instanceof Element)) return;
+        if (t.classList.contains('pill')) { onPillClick(t); return; }
+        if (t.classList.contains('check')) { onBlankCheck(t); return; }
+        if (t.classList.contains('reveal')) { onQaReveal(t); return; }
+        if (t.classList.contains('master')) { applyState(t.dataset.qid, states[t.dataset.qid] === 'again' ? 'mastered' : 'correct-first'); return; }
+        if (t.classList.contains('again')) { applyState(t.dataset.qid, 'again'); return; }
+        if (t.id === 'clear-progress') { onClearProgress(); }
+      });
+      root.addEventListener('input', (e) => {
+        const t = e.target;
+        if (!(t instanceof Element) || !t.classList.contains('qa-input')) return;
+        const card = t.closest('.quiz-card');
+        const btn = card.querySelector('.btn.reveal');
+        if (btn) btn.disabled = t.value.trim().length === 0;
+      });
+      // 问答要点对照：全勾完才亮"会了"
+      root.addEventListener('change', (e) => {
+        const t = e.target;
+        if (!(t instanceof Element) || t.type !== 'checkbox') return;
+        const card = t.closest('.quiz-card');
+        if (!card) return;
+        const boxes = card.querySelectorAll('.qa-points input[type="checkbox"]');
+        const master = card.querySelector('.btn.master');
+        if (master) master.disabled = ![...boxes].every((b) => b.checked);
+      });
+
+      function route() {
+        const m = (location.hash || '#/').match(/^#\/lesson\/(l\d+)$/);
+        if (m) renderLesson(m[1]); else renderMap();
+        window.scrollTo(0, 0);
+      }
+      window.addEventListener('hashchange', route);
+      route();
+    })();
+  </script>
+</body>
+</html>

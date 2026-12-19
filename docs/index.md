@@ -4,6 +4,9 @@
 
 配套的闭卷练习（TASK.md + check.py 自动评分）在 [GitHub 仓库](https://github.com/ibhYin/FastAPI) 的 `practice/` 目录。
 
+!!! tip "姊妹篇：交互式 RPC 课程"
+    正在准备手写 RPC 框架？配套的**交互式课程**在这里：[RPC 手写前的必修课](rpc-course/)——单选/填空/问答即时判分，进度自动保存，离线可用（双击 `index.html` 就能学）。
+
 ## 怎么配合使用
 
 推荐的循环是：**看课 → 闭卷写 → 跑 check → 再来读教程**。
