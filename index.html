@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FastAPI 交互式学习</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2328; margin: 0; background: #f6f8fa; }
+    #root { max-width: 720px; margin: 0 auto; padding: 48px 16px; }
+    h1 { font-size: 26px; margin-bottom: 4px; }
+    .subtitle { color: #57606a; margin-bottom: 28px; }
+    .cards { display: grid; gap: 14px; }
+    .card { display: block; border: 1px solid #d0d7de; border-radius: 12px; padding: 20px 22px; text-decoration: none; color: inherit; background: #fff; }
+    .card:hover { border-color: #0969da; }
+    .card-num { font-size: 12px; color: #57606a; }
+    .card-title { font-weight: 700; font-size: 18px; margin: 4px 0 8px; }
+    .card-desc { font-size: 14px; color: #57606a; line-height: 1.6; }
+    .card-status { display: inline-block; font-size: 12px; border-radius: 10px; padding: 1px 10px; background: #dafbe1; color: #1a7f37; margin-top: 10px; }
+    .foot { margin-top: 28px; font-size: 14px; color: #57606a; line-height: 1.8; }
+    .foot a { color: #0969da; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <h1>FastAPI 交互式学习</h1>
+    <p class="subtitle">小节知识紧跟题目：单选 / 填空 / 问答 / 代码题，即时判分，进度自动保存，离线可用。</p>
+    <div class="cards">
+      <a class="card" href="fastapi-course/">
+        <div class="card-num">主线课程 · 17 课 · 225 题</div>
+        <div class="card-title">FastAPI 交互式教程</div>
+        <div class="card-desc">从参数校验到部署，覆盖面试核心：基础 5 课、进阶 5 课（中间件 / SQLAlchemy / JWT / pytest / 项目架构）、生产常用 7 课。每小节知识后紧跟该小节的题。</div>
+        <span class="card-status">全部 17 课已开放</span>
+      </a>
+      <a class="card" href="rpc-course/">
+        <div class="card-num">姊妹课程 · 6 课</div>
+        <div class="card-title">RPC 手写前的必修课</div>
+        <div class="card-desc">手写 RPC 框架前的知识课：RPC 本质、TCP 与粘包、协议设计（struct）、序列化、动态调用、工程化。</div>
+        <span class="card-status">全部 6 课已开放</span>
+      </a>
+    </div>
+    <div class="foot">
+      配套闭卷练习关卡（TASK.md + check.py 自动评分）在 <a href="https://github.com/ibhYin/FastAPI/tree/main/practice">GitHub 仓库 practice/ 目录</a>。<br>
+      页面为单文件零依赖设计，双击 <code>index.html</code> 离线可学。源码：<a href="https://github.com/ibhYin/FastAPI">ibhYin/FastAPI</a>（MIT）
+    </div>
+  </div>
+</body>
+</html>
