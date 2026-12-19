@@ -1,0 +1,24 @@
+name: deploy-site
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # 纯静态站点：落地页 + 两个交互课程（单文件 HTML 原样拷贝）
+      - name: 构建站点
+        run: |
+          mkdir -p site/fastapi-course site/rpc-course
+          cp landing/index.html site/index.html
+          cp fastapi-course/index.html site/fastapi-course/index.html
+          cp rpc-course/index.html site/rpc-course/index.html
+      - run: pip install ghp-import
+      - name: 推送到 gh-pages
+        run: ghp-import -n -p -f site

@@ -4,11 +4,9 @@
 
 规则只有一条：**不看任何资料，闭卷手写代码，`python check.py` 全部 ✓ 才算掌握。**
 
-🎮 **主学习线 · 交互式课程**：[FastAPI 交互式教程](https://ibhyin.github.io/FastAPI/fastapi-course/)（源码在 [`fastapi-course/`](fastapi-course/)）——小节知识紧跟题目：单选 / 填空 / 问答 / 代码题，即时判分、进度保存，双击 `index.html` 离线可学
+🎮 **主学习线 · 交互式课程**：[FastAPI 交互式教程](https://ibhyin.github.io/FastAPI/fastapi-course/)（源码在 [`fastapi-course/`](fastapi-course/)）——**17 课 225 题**，小节知识紧跟题目：单选 / 填空 / 问答 / 代码题，即时判分、进度保存，双击 `index.html` 离线可学
 
-📖 **图文详解版**：<https://ibhyin.github.io/FastAPI/>（原理图 + 代码讲解 + 运行截图 + 面试问答，供深度查阅；闭卷练习阶段别看）
-
-🎮 **姊妹项目 · 交互式 RPC 课程**：[在线学习](https://ibhyin.github.io/FastAPI/rpc-course/)（源码在 [`rpc-course/`](rpc-course/)）——手写 RPC 框架前的必修课，单文件零依赖，双击 `index.html` 离线可学
+🎮 **姊妹项目 · 交互式 RPC 课程**：[在线学习](https://ibhyin.github.io/FastAPI/rpc-course/)（源码在 [`rpc-course/`](rpc-course/)）——手写 RPC 框架前的必修课 6 课，单文件零依赖，双击 `index.html` 离线可学
 
 学习方法（看课循环、变式、面试口头题）见 [practice/README.md](practice/README.md)。
 

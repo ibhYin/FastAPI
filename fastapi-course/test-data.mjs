@@ -164,8 +164,16 @@ if (Array.isArray(COURSE)) {
   check('共 17 课', COURSE.length === 17, `实际 ${COURSE.length}`);
   check('第 1~2 课可学', COURSE[0] && COURSE[0].wip === false && COURSE[1] && COURSE[1].wip === false,
     '打样课必须 wip: false');
-  check('第 3~17 课是建设中占位', COURSE.slice(2).every((l) => l.wip === true && l.num >= 3 && l.num <= 17),
-    '非打样课必须标记 wip');
+  // 已开放课必须是从第 1 课开始的连续前缀（不许跳课开放）；全部开放时 firstWip = -1
+  const firstWip = COURSE.findIndex((l) => l.wip);
+  const numsOk = COURSE.every((l, i) => l.num === i + 1);
+  if (firstWip === -1) {
+    check('17 课全部开放', numsOk, '课序号与位置不一致');
+  } else {
+    const numsPrefixOk = COURSE.slice(0, firstWip).every((l, i) => l.num === i + 1);
+    const tailOk = COURSE.slice(firstWip).every((l) => l.wip === true);
+    check('已开放课是连续前缀', numsPrefixOk && tailOk, `numsPrefixOk=${numsPrefixOk}, tailOk=${tailOk}`);
+  }
   const errs = validateCourse(COURSE);
   check('铁律校验通过', errs.length === 0, JSON.stringify(errs, null, 2));
 }

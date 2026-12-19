@@ -20,7 +20,7 @@
 - 动手时间 ≥ 看课时间。做不到，说明看太快了。
 - 第 3、4 步**不复制、不让 AI 写**。AI（包括 ZCode）只在第 4 步出结果之后用：解释、review、当模拟面试官。
 
-> 教程站点（<https://ibhyin.github.io/FastAPI/>）供第 5 步之后的复习和备面试用，**闭卷练习阶段别看**。
+> 交互式课程（<https://ibhyin.github.io/FastAPI/fastapi-course/>）供第 5 步之后的复习和备面试用，**闭卷练习阶段别看**。
 
 ## 检查点怎么用
 
