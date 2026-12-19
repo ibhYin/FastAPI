@@ -32,10 +32,10 @@ node test-data.mjs    # 出题铁律校验
 ## 进度
 
 - [x] 第 1 课：RPC 本质
-- [ ] 第 2 课：TCP 与 socket（字节流、粘包）
-- [ ] 第 3 课：协议设计（定长 header + 变长 body、struct）
-- [ ] 第 4 课：序列化（json / pickle / msgpack / protobuf）
-- [ ] 第 5 课：动态调用（getattr 反射）
-- [ ] 第 6 课：工程化（并发、超时、重试、注册中心）
+- [x] 第 2 课：TCP 与 socket（字节流、粘包）
+- [x] 第 3 课：协议设计（定长 header + 变长 body、struct）
+- [x] 第 4 课：序列化（json / pickle / msgpack / protobuf）
+- [x] 第 5 课：动态调用（getattr 反射）
+- [x] 第 6 课：工程化（并发、超时、注册中心）
 
-持续更新中。学完知识后，动手写框架走闭卷练习：不复制、不用 AI 代写。
+全量 6 课已上线，合计 74 题（填空 26 / 单选 27 / 问答 21）。学完知识后，动手写框架走闭卷练习：不复制、不用 AI 代写。
