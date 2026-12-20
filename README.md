@@ -18,7 +18,7 @@
 ├── fastapi-course/  # FastAPI 交互式课程（index.html 单文件 + 两个测试脚本）
 ├── rpc-course/      # RPC 交互式课程（同构，手写 RPC 框架前的必修课）
 ├── crawler-course/  # 爬虫入门到精通（同构，16 课全链路爬虫教程）
-├── landing/         # 站点首页：两个课程的入口
+├── landing/         # 站点首页：三个课程的入口
 ├── practice/        # 练习关卡：NN_xxx/TASK.md + check.py，在这里闭卷写代码
 └── _solutions/      # 参考答案：写完并通过 check 之后再看
 
@@ -27,14 +27,18 @@
 
 ## 改课程内容
 
-课程数据在 `fastapi-course/index.html` 的 `course-data` script 块里。改完必跑：
+课程数据在各课程 `index.html` 的 `course-data` script 块里（`fastapi-course/`、`rpc-course/`、`crawler-course/`）。改完必跑该课程目录下的两个测试：
 
 ```bash
-node fastapi-course/test-logic.mjs   # 判分逻辑
-node fastapi-course/test-data.mjs    # 出题铁律（每题只考上方讲过的内容、题型齐全等）
+node fastapi-course/test-logic.mjs    # 判分逻辑
+node fastapi-course/test-data.mjs     # 出题铁律（每题只考上方讲过的内容、题型齐全等）
+node rpc-course/test-logic.mjs
+node rpc-course/test-data.mjs
+node crawler-course/test-logic.mjs
+node crawler-course/test-data.mjs
 ```
 
-两个都通过再 push，push 到 main 会自动部署到 GitHub Pages。
+都通过再 push，push 到 main 会自动部署到 GitHub Pages。
 
 ## 快速开始
 
