@@ -6,18 +6,30 @@ import { readFileSync } from 'node:fs';
 const STRICT = process.argv.includes('--stage1');
 
 const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
-const m = html.match(/<script id="course-data">([\s\S]*?)<\/script>/);
-let COURSE = null, parseErr = '';
-if (!m) parseErr = '找不到 <script id="course-data"> 块';
-else {
-  const body = m[1].trim().replace(/^const COURSE\s*=\s*/, '').replace(/;\s*$/, '');
-  try { COURSE = JSON.parse(body); } catch (e) { parseErr = '课程数据不是合法 JSON：' + e.message; }
+
+// 从页面源码里取出课程数据。浏览器里这段是脚本而不是裸 JSON：
+// 少了开头的 const COURSE = ，页面会直接报“课程数据没有加载成功”，所以前缀缺失也算错
+function parseCourse(src) {
+  const m = src.match(/<script id="course-data">([\s\S]*?)<\/script>/);
+  if (!m) return {course: null, err: '找不到 <script id="course-data"> 块'};
+  const body = m[1].trim().replace(/;\s*$/, '');
+  if (!/^const COURSE\s*=\s*\[/.test(body)) return {course: null, err: 'course-data 块不是以 const COURSE = [ 开头'};
+  try { return {course: JSON.parse(body.replace(/^const COURSE\s*=\s*/, '')), err: ''}; }
+  catch (e) { return {course: null, err: '课程数据不是合法 JSON：' + e.message}; }
 }
+
+const parsed = parseCourse(html);
+const COURSE = parsed.course, parseErr = parsed.err;
 
 let failed = 0;
 function check(name, cond, detail = '') {
   if (!cond) { failed++; console.error(`FAIL ${name}${detail ? ': ' + detail : ''}`); }
 }
+
+// 样例：故意去掉前缀，解析必须报错（2026-12-21 拼装页面时真丢过这一行，旧测试因为把前缀当可选项而放过）
+check('样例：去掉 const COURSE = 前缀要报错',
+  parseCourse(html.replace('const COURSE =', '')).err.includes('const COURSE'), '没报错');
+
 
 // ---- 校验器：违规返回字符串数组（前缀 R0~R8），空数组 = 通过 ----
 const isHttp = (u) => typeof u === 'string' && /^https?:\/\//.test(u);
