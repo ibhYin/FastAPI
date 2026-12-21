@@ -1,0 +1,4894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>爬虫入门到精通</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2328; margin: 0; background: #fff; }
+    #root { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; font-size: 16px; line-height: 1.7; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 18px; color: #0969da; margin: 28px 0 8px; }
+    .subtitle { color: #57606a; }
+    .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .page-head h1 { margin-bottom: 4px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-danger-ghost { border: 1px solid #d0d7de; background: #fff; color: #cf222e; border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .btn-danger-ghost:hover { background: #ffebe9; border-color: #cf222e; }
+
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card { display: block; border: 1px solid #d0d7de; border-radius: 10px; padding: 14px 16px; text-decoration: none; color: inherit; background: #fff; }
+    .card.wip { opacity: .55; cursor: default; }
+    .card-num { font-size: 12px; color: #57606a; }
+    .card-title { font-weight: 600; margin: 2px 0 8px; }
+    .badge { display: inline-block; font-size: 12px; border-radius: 10px; padding: 1px 10px; }
+    .badge.todo { background: #eaeef2; color: #57606a; }
+    .badge.doing { background: #ddf4ff; color: #0969da; }
+    .badge.done { background: #dafbe1; color: #1a7f37; }
+    .wip-badge { background: #eaeef2; color: #8b949e; }
+    .page-foot { margin-top: 28px; text-align: center; }
+    .btn-ghost { border: 1px solid #d0d7de; background: none; border-radius: 6px; padding: 6px 14px; color: #57606a; cursor: pointer; }
+
+    .crumb { margin-bottom: 8px; }
+    .crumb a { color: #0969da; text-decoration: none; }
+    .lesson-head { display: flex; align-items: center; gap: 12px; }
+    .lesson-sec h2 { border-bottom: 1px solid #eaeef2; padding-bottom: 4px; }
+
+    .text-block p { margin: 8px 0; }
+    .text-block pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; }
+    th, td { border: 1px solid #d0d7de; padding: 6px 10px; text-align: left; }
+    th { background: #f6f8fa; }
+
+    .quiz-card { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+    .quiz-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .qnum { font-weight: 600; }
+    .kind-badge { background: #eaeef2; border-radius: 10px; padding: 0 8px; color: #57606a; font-size: 12px; }
+    .prompt { margin: 6px 0; }
+    .opts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .pill { text-align: left; border: 1px solid #d0d7de; border-radius: 8px; background: #fff; padding: 6px 10px; cursor: pointer; font-size: 14px; line-height: 1.5; }
+    .pill.correct { background: #dafbe1; border-color: #1a7f37; }
+    .pill.incorrect { background: #ffebe9; border-color: #cf222e; }
+    .blank-row { display: flex; gap: 8px; margin-top: 8px; }
+    .blank-input { flex: 1; border: 1px solid #d0d7de; border-radius: 6px; padding: 6px 10px; font-size: 14px; }
+    .blank-input.correct { border-color: #1a7f37; background: #dafbe1; }
+    .blank-input.revealed { border-color: #9a6700; background: #fff8c5; }
+    .blank-input.incorrect { border-color: #cf222e; background: #ffebe9; }
+    .btn { border: 1px solid #0969da; background: #0969da; color: #fff; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 14px; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .qa-input { width: 100%; min-height: 64px; border: 1px solid #d0d7de; border-radius: 6px; padding: 6px 10px; font-size: 14px; font-family: inherit; line-height: 1.6; }
+    .qa-actions { margin-top: 8px; }
+    .qa-points { margin-top: 8px; font-size: 14px; background: #fff; border-radius: 4px; padding: 6px 10px; }
+    .qa-points label { display: block; margin: 4px 0; }
+    .pt-label { font-size: 13px; color: #57606a; margin-bottom: 4px; }
+    .qa-btns { display: flex; gap: 8px; margin-top: 8px; }
+    .lesson-foot { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; margin-top: 24px; }
+    a.btn-ghost { text-decoration: none; display: inline-block; }
+    .explain { margin-top: 8px; font-size: 14px; }
+    .explain.ok { color: #1a7f37; }
+    .explain.wrong { color: #cf222e; }
+    .qa-answer { margin-top: 8px; border-left: 3px solid #0969da; background: #fff; border-radius: 4px; padding: 6px 10px; font-size: 14px; }
+
+    .review-sec h2 { color: #57606a; }
+    .review-clear { color: #1a7f37; font-weight: 600; }
+    .btn.master { background: #1a7f37; border-color: #1a7f37; }
+    .btn-ghost.again { color: #57606a; }
+    .muted { color: #8b949e; font-size: 14px; }
+    .storage-note { color: #8b949e; font-size: 13px; text-align: center; margin-top: 20px; }
+    .card-sub { font-size: 13px; color: #57606a; margin-bottom: 8px; }
+    .jargon { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 8px 12px; margin: 10px 0; font-size: 14px; }
+    .jargon span { color: #57606a; font-weight: 600; }
+    .src { margin: 6px 0 16px; font-size: 13px; color: #8b949e; }
+    .src summary { cursor: pointer; }
+    .src ul { margin: 6px 0 0; padding-left: 18px; }
+    .src li { margin: 4px 0; line-height: 1.6; }
+    .src a { color: #0969da; }
+
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- 纯逻辑层：不碰 DOM，可被 _design/tools/test-logic.mjs 提取测试 -->
+  <script id="logic">
+    const RPCLogic = (() => {
+      const PREFIX = 'crawler-course-v1';
+
+      // 填空判分的归一：全角转半角（中文输入法常打出全角）、去掉空白和一切标点符号（空格、连字符、句号都不算）、转小写
+      const normalizeBlank = (s) => String(s).normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu, '').toLowerCase();
+      // 填空里按回车才算提交；输入法正在组字时按的回车是在选字，不能算
+      const isSubmitKey = (e) => e.key === 'Enter' && !e.isComposing && e.keyCode !== 229;
+      // 渲染出处和标签之前先转义，原话里常有引号和尖括号
+      const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      // 出处行的小字：同一个网址只列一次，用第一条的标签；点开以后每一句都列
+      const srcLabels = (src) => {
+        const seen = new Set(); const out = [];
+        for (const s of src || []) {
+          if (seen.has(s.u)) continue;
+          seen.add(s.u); out.push(s.t);
+        }
+        return out.join(' · ');
+      };
+
+      // 填空连错两次就把答案给出来，不再让人干想
+      const shouldReveal = (wrongCount) => wrongCount >= 2;
+      // 给答案时用的解析：去掉开头的"见 1.2："，那一截是给答对的人回看用的
+      const plainExplain = (explain) => String(explain).replace(/^见 [\d.]+：/, '');
+      const judgeBlank = (q, input) =>
+        String(input).trim() !== '' && q.accept.some((a) => normalizeBlank(a) === normalizeBlank(input));
+
+      const stateKey = (lessonId, qId) => `${PREFIX}:${lessonId}:${qId}`;
+
+      // 状态转换表：ok=首次就对；fixed=错过已改对；wrong=当前答错；again=问答"再看看"
+      const nextStatus = (cur, ev) => {
+        if (ev === 'wrong') {
+          return cur === 'ok' || cur === 'fixed' ? cur : 'wrong';
+        }
+        if (ev === 'correct-first') return cur === null ? 'ok' : cur;
+        if (ev === 'correct-retry') return cur === 'wrong' ? 'fixed' : cur;
+        if (ev === 'again') return cur === 'ok' || cur === 'fixed' ? cur : 'again';
+        if (ev === 'mastered') return cur === 'again' ? 'fixed' : cur;
+        return cur;
+      };
+
+      const loadState = (store, lessonId, qIds) => {
+        const out = {};
+        try {
+          for (const qId of qIds) {
+            const raw = store.getItem(stateKey(lessonId, qId));
+            if (raw === null || raw === undefined) continue;
+            try {
+              const parsed = JSON.parse(raw);
+              if (parsed && typeof parsed.status === 'string') out[qId] = parsed.status;
+            } catch (e) { /* 坏 JSON 忽略 */ }
+          }
+        } catch (e) { /* 存储不可用：进度当空，页面照常能学 */ }
+        return out;
+      };
+
+      const saveState = (store, lessonId, qId, status) => {
+        try {
+          store.setItem(stateKey(lessonId, qId), JSON.stringify({status}));
+        } catch (e) { /* 存储不可用：放弃保存，不崩溃 */ }
+      };
+
+      const lessonStatus = (states, quizIds) => {
+        const recorded = quizIds.filter((id) => states[id]);
+        if (recorded.length === 0) return 'todo';
+        const done = quizIds.every((id) => states[id] === 'ok' || states[id] === 'fixed');
+        return done ? 'done' : 'in-progress';
+      };
+
+      const reviewList = (states) =>
+        Object.keys(states).filter((id) => states[id] === 'wrong' || states[id] === 'again');
+
+      // 浏览器禁用存储时，访问 window.localStorage 属性本身就可能抛异常——
+      // 这里统一兜底：拿不到可用存储就返回 null，页面照常能学，只是不保存进度
+      const safeStorage = () => {
+        try {
+          const s = window.localStorage;
+          const probe = '__crawler_course_probe__';
+          s.setItem(probe, '1');
+          s.removeItem(probe);
+          return s;
+        } catch (e) {
+          return null;
+        }
+      };
+
+      return {PREFIX, normalizeBlank, shouldReveal, plainExplain, judgeBlank, escHtml, srcLabels, isSubmitKey, stateKey, nextStatus, loadState, saveState, lessonStatus, reviewList, safeStorage};
+    })();
+  </script>
+
+  <!-- 课程数据：lessons[] → sections[] → blocks[]；block 分 text / quiz(choice|blank|qa) -->
+  <script id="course-data">
+const COURSE = [
+ {
+  "id": "l1",
+  "num": 1,
+  "title": "网页与爬虫",
+  "sub": "网页是怎么发到你浏览器里的，爬虫在里面算什么",
+  "sections": [
+   {
+    "id": "s11",
+    "heading": "1.1 网页是怎么回事",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>你在浏览器里看到的每个网页，背后都是这样的过程：浏览器向网站的服务器发一个请求，服务器回一个响应，浏览器把响应里的内容渲染成你看到的页面。这一来一回用的规矩叫 <strong>HTTP</strong>，它是浏览器和服务器之间交换数据的协议，双方你来我往，靠的就是它（整理者归纳自 MDN 的说明）。</p><p>请求和响应都是一条条消息。消息里有两部分：开头是<strong>请求头</strong>（说明这条消息的元信息，比如要求什么格式），后面是<strong>正文</strong>（真正的内容）。网页本身是一份 HTML 文档，浏览器拿到它之后，还会再按页面里的引用去拿图片、视频等别的资源，一起拼出整个页面。</p>",
+      "src": [
+       {
+        "t": "MDN：HTTP 概述",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview",
+        "q": "It is the foundation of any data exchange on the Web and it is a client-server protocol, which means requests are initiated by the recipient, usually the Web browser."
+       },
+       {
+        "t": "MDN：HTTP 消息",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Messages",
+        "q": "Whether a message contains a body or not is determined by the start-line and HTTP headers. The start-line and headers of the HTTP message are collectively known as the head of the requests, and the part afterwards that contains its content is known as the body ."
+       },
+       {
+        "t": "MDN：HTTP 概述",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview",
+        "q": "To display a Web page, the browser sends an original request to fetch the HTML document that represents the page."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q111",
+      "kind": "choice",
+      "ref": "s11",
+      "prompt": "浏览器和服务器之间那一来一回用的规矩叫什么？",
+      "explain": "见 1.1：HTTP 是浏览器和服务器之间交换数据的协议。",
+      "options": [
+       {
+        "t": "HTTP，它是双方交换数据的协议",
+        "ok": true
+       },
+       {
+        "t": "HTML，它负责把消息送到对方手上",
+        "ok": false
+       },
+       {
+        "t": "TCP，它规定网页必须长什么样",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q112",
+      "kind": "blank",
+      "ref": "s11",
+      "prompt": "HTTP 消息里，开头说明元信息的部分叫请求头，后面装真正内容的部分叫____。",
+      "explain": "见 1.1：开头是请求头，后面装真正内容的部分是正文。",
+      "accept": [
+       "正文"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q113",
+      "kind": "blank",
+      "ref": "s11",
+      "prompt": "浏览器显示一个网页，最先要拿到的那份文档是用____语言写的。",
+      "explain": "见 1.1：浏览器先请求拿到代表页面的 HTML 文档。",
+      "accept": [
+       "HTML"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s12",
+    "heading": "1.2 URL：网页的门牌号",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>要请求一个网页，得先说清去哪里请求。<strong>URL</strong> 就是这个地址，你可以把它想成一个普通邮件地址：协议部分代表你想用哪家邮局，域名代表城市，路径代表要投递到哪栋楼，参数是附带的额外信息（比如房间号）。</p><p>拆一个真实的 URL：<code>https://developer.mozilla.org/en-US/search?q=URL</code>。<code>https</code> 是协议；<code>developer.mozilla.org</code> 是域名；<code>/en-US/search</code> 是路径，指服务器上的哪个资源；<code>?q=URL</code> 是参数，把你的搜索词带给服务器。</p>",
+      "src": [
+       {
+        "t": "MDN：什么是 URL",
+        "u": "https://developer.mozilla.org/en-US/docs/Learn/Common_questions/Web_mechanics/What_is_a_URL",
+        "q": "You might think of a URL like a regular postal mail address: the scheme represents the postal service you want to use, the domain name is the city or town, and the port is like the zip code; the path represents the building where your mail should be delivered; the parameters represent extra information such as the number of the apartment in the building; and, finally, the anchor represents the act"
+       },
+       {
+        "t": "MDN：什么是 URL",
+        "u": "https://developer.mozilla.org/en-US/docs/Learn/Common_questions/Web_mechanics/What_is_a_URL",
+        "q": "https://developer.mozilla.org/en-US/search?q=URL"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q121",
+      "kind": "blank",
+      "ref": "s12",
+      "prompt": "URL 里 <code>developer.mozilla.org</code> 这一段，是这个地址的____。",
+      "explain": "见 1.2：域名好比城市名，指明访问的是哪个网站。",
+      "accept": [
+       "域名"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q122",
+      "kind": "choice",
+      "ref": "s12",
+      "prompt": "<code>https://example.com/list?page=2</code> 里的 <code>page=2</code> 是什么？",
+      "explain": "见 1.2：?后面的是参数，代表附带的额外信息。",
+      "options": [
+       {
+        "t": "路径，指明服务器上的哪个文件",
+        "ok": false
+       },
+       {
+        "t": "域名，指明访问哪个网站",
+        "ok": false
+       },
+       {
+        "t": "参数，把额外的信息带给服务器",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q123",
+      "kind": "blank",
+      "ref": "s12",
+      "prompt": "URL 开头的 <code>https</code> 这一段叫____，它指明用哪种协议来请求。",
+      "explain": "见 1.2：第一部分是协议（scheme），指明浏览器必须用哪种协议请求资源。",
+      "accept": [
+       "协议"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s13",
+    "heading": "1.3 爬虫是什么",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p><strong>爬虫</strong>（crawler，也叫 spider）就是一个自动批量访问网页的程序。搜索引擎用的爬虫是这类程序里最有名的：它沿着链接一个个网页爬下去，把内容收进搜索引擎的索引。维基百科的爬虫词条里列着 Googlebot、bingbot 这样一串活跃的爬虫，它们全是程序，不是人。</p><p>写爬虫和用浏览器看网页，走的是同一条路：都是发 HTTP 请求、收响应。区别只在于，浏览器把响应渲染成人看的页面，爬虫直接从响应里把数据抠出来存走。所以学爬虫，本质上就是学怎么用程序替你做浏览器每天在做的事。</p><p>这也解释了为什么反爬是可能的：因为请求虽然可以伪装，但程序和人上网总有行为差异，网站就有机会分辨。这是后面的课要展开的。</p>",
+      "src": [
+       {
+        "t": "Wikipedia：Web crawler",
+        "u": "https://en.wikipedia.org/wiki/Web_crawler",
+        "q": "A web crawler is also known as a spider , [ 5 ] an ant , an automatic indexer , [ 6 ] or (in the FOAF software context) a Web scutter ."
+       },
+       {
+        "t": "Wikipedia：Web crawler",
+        "u": "https://en.wikipedia.org/wiki/Web_crawler",
+        "q": "Active  80legs  bingbot  Crawljax  Fetcher  Googlebot  Heritrix  HTTrack  PowerMapper  Wget"
+       },
+       {
+        "t": "MDN：HTTP 概述",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview",
+        "q": "Most of the time the user-agent is a Web browser, but it can be anything, for example, a robot that crawls the Web to populate and maintain a search engine index."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q131",
+      "kind": "blank",
+      "ref": "s13",
+      "prompt": "爬虫还有一个常见的别名叫____，搜索引擎的爬虫靠它沿着链接一个个网页爬下去。",
+      "explain": "见 1.3：web crawler 也叫 spider。",
+      "accept": [
+       "spider"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q132",
+      "kind": "choice",
+      "ref": "s13",
+      "prompt": "爬虫和浏览器看网页，有什么关系？",
+      "explain": "见 1.3：都是发请求收响应，差别在怎么处理响应。",
+      "options": [
+       {
+        "t": "完全不同的两套技术，爬虫不走 HTTP",
+        "ok": false
+       },
+       {
+        "t": "走的是同一条路：都发 HTTP 请求、收响应，只是爬虫直接从响应里抠数据",
+        "ok": true
+       },
+       {
+        "t": "爬虫只是截图工具，把页面存成图片",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q133",
+      "kind": "qa",
+      "ref": "s13",
+      "prompt": "用两三句话说清：爬虫是什么，它和浏览器做的事有什么相同、有什么不同？",
+      "explain": "见 1.3：本节正文的三段各对应一条。",
+      "answer": "爬虫是一个自动批量访问网页的程序。它和浏览器一样，都是发 HTTP 请求、收响应；不同的是浏览器把响应渲染成人看的页面，爬虫直接从响应里提取数据存下来。",
+      "points": [
+       "是自动批量访问网页的程序",
+       "和浏览器一样发请求、收响应",
+       "差别：浏览器渲染页面，爬虫提取数据"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s14",
+    "heading": "1.4 边界：robots.txt 与守规矩",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>动手之前先认识一条边界。<strong>robots.txt</strong> 是网站放在根目录下的一份声明文件，用一套固定的写法告诉爬虫：哪些路径欢迎来爬，哪些不欢迎。比如 <code>Disallow: /private/</code> 的意思就是不欢迎爬 /private/ 这个目录。robots 协议是这套写法的标准，编号 RFC 9309。</p><p>但要知道它的分量：它是<strong>声明，不是技术屏障</strong>。RFC 9309 自己写明，这个协议代替不了真正的安全措施——你不遵守，它没有任何技术手段拦你。主流搜索引擎的爬虫都遵守它；写不写，是每一家爬虫自己的选择。</p><p>作为个人学习者，把这条当作默认选择：遵守 robots.txt、控制请求频率、只爬公开数据、不碰需要登录才能看的内容、不给网站添麻烦。这门课后面教你识别哪些请求会被拦、怎么用正规手段（退避、限速）应对，都不会绕开这一条。</p>",
+      "src": [
+       {
+        "t": "Wikipedia：robots.txt",
+        "u": "https://en.wikipedia.org/wiki/Robots.txt",
+        "q": "This example tells all robots to stay out of a website: User-agent: * Disallow: /"
+       },
+       {
+        "t": "RFC 9309（robots 协议的标准）",
+        "u": "https://www.rfc-editor.org/rfc/rfc9309.txt",
+        "q": "The Robots Exclusion Protocol is not a substitute for valid content security measures."
+       },
+       {
+        "t": "Wikipedia：Web crawler",
+        "u": "https://en.wikipedia.org/wiki/Web_crawler",
+        "q": "A partial solution to these problems is the robots exclusion protocol , also known as the robots.txt protocol that is a standard for administrators to indicate which parts of their Web servers should not be accessed by crawlers."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q141",
+      "kind": "blank",
+      "ref": "s14",
+      "prompt": "网站放在根目录下、声明哪些路径不欢迎爬虫的文件叫____。",
+      "explain": "见 1.4：robots.txt 是网站放在根目录下的声明文件。",
+      "accept": [
+       "robots.txt"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q142",
+      "kind": "choice",
+      "ref": "s14",
+      "prompt": "robots.txt 写了 <code>Disallow: /private/</code>，是不是别的程序就访问不了 /private/ 了？",
+      "explain": "见 1.4：RFC 9309 写明它不是安全屏障。",
+      "options": [
+       {
+        "t": "是，写了就会在技术上被拦住",
+        "ok": false
+       },
+       {
+        "t": "要看网站有没有为它付费，付了才有用",
+        "ok": false
+       },
+       {
+        "t": "不是，它只是声明，标准自己写明它代替不了真正的安全措施",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q143",
+      "kind": "qa",
+      "ref": "s14",
+      "prompt": "有人说：“robots.txt 又拦不住人，写了有什么用？”用这节的话回答。",
+      "explain": "见 1.4：正文的三段。",
+      "answer": "它不是技术屏障，确实拦不住，但它是网站给爬虫的公开声明，主流搜索引擎的爬虫都遵守。对个人学习者来说，遵守它、控制频率、只爬公开数据，是最省事的自我保护。",
+      "points": [
+       "承认它不是技术屏障，是声明",
+       "主流爬虫都遵守",
+       "对个人学习者是默认该守的边界"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l2",
+  "num": 2,
+  "title": "HTTP 最小必要",
+  "sub": "发请求、看状态码、带参数：爬虫天天打交道的那一层",
+  "sections": [
+   {
+    "id": "s21",
+    "heading": "2.1 请求与方法",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>一条请求长这样：<code>GET /contact HTTP/1.1</code>。开头的 <code>GET</code> 是<strong>方法</strong>（method），说明这次请求想干什么；中间的路径是要访问的资源；结尾是协议版本。</p><p>爬虫最常用的两个方法：<strong>GET</strong> 用来取资源——取一个网页、一张图、一段 JSON，都靠它；<strong>POST</strong> 用来提交数据——登录表单、提交搜索词，用它把数据放进请求正文里发给服务器。大部分爬虫场景里，你只是不停地发 GET，把网页一个个拉回来。</p>",
+      "src": [
+       {
+        "t": "MDN：GET",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods/GET",
+        "q": "The server sends back the resource with a 200 OK status code, indicating success: http  HTTP/1.1 200 OK"
+       },
+       {
+        "t": "MDN：GET",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods/GET",
+        "q": "Identifies the target resource of the request when combined with the information provided in the Host header."
+       },
+       {
+        "t": "MDN：POST",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods/POST",
+        "q": "Adding a new user through a signup form Providing a block of data, such as the result of submitting a form, to a data-handling process"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q211",
+      "kind": "blank",
+      "ref": "s21",
+      "prompt": "请求行开头那个词（比如 <code>GET</code>）叫____，它说明这次请求想干什么。",
+      "explain": "见 2.1：开头的是方法，说明这次请求想干什么。",
+      "accept": [
+       "方法",
+       "method"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q212",
+      "kind": "choice",
+      "ref": "s21",
+      "prompt": "把登录表单的数据提交给服务器，用哪个方法？",
+      "explain": "见 2.1：提交数据用 POST。",
+      "options": [
+       {
+        "t": "HEAD，它只取响应头，最省流量",
+        "ok": false
+       },
+       {
+        "t": "POST，它把数据放进请求正文里发过去",
+        "ok": true
+       },
+       {
+        "t": "GET，它把数据放在响应里带回来",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q213",
+      "kind": "blank",
+      "ref": "s21",
+      "prompt": "取一个网页、一张图、一段 JSON，用的都是____方法。",
+      "explain": "见 2.1：取资源靠 GET。",
+      "accept": [
+       "GET"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s22",
+    "heading": "2.2 响应与状态码",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>服务器每次都回一个三位数的<strong>状态码</strong>，告诉你这次请求的下场。它们按首位分五类：100 到 199 是信息性的，200 到 299 是成功，300 到 399 是重定向，400 到 499 是客户端错误（你这边的问题），500 到 599 是服务器错误（它那边的问题）。</p><p>爬虫要认识的四个：<strong>200</strong> 表示成功，请求的资源就在响应正文里；<strong>404</strong> 表示资源不存在，常见原因是网址打错或页面被删了；<strong>301</strong> 表示资源永久搬家了，响应会告诉你新地址，去新地址重新请求；<strong>429</strong> 表示请求太多——这是网站在限速，说你太快了，有时候还会告诉你过多久再来，这是攻防篇的重要伏笔，第 8 课专门讲它。</p>",
+      "src": [
+       {
+        "t": "MDN：HTTP 状态码",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status",
+        "q": "Responses are grouped in five classes: Informational responses ( 100 – 199 ) Successful responses ( 200 – 299 ) Redirection messages ( 300 – 399 ) Client error responses ( 400 – 499 ) Server error responses ( 500 – 599 )"
+       },
+       {
+        "t": "MDN：200",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/200",
+        "q": "GET : A resource was retrieved by the server and included in the response body."
+       },
+       {
+        "t": "MDN：404",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404",
+        "q": "Common causes of 404 responses are mistyped URLs or pages that are moved or deleted without redirection."
+       },
+       {
+        "t": "MDN：301",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/301",
+        "q": "301 Moved Permanently"
+       },
+       {
+        "t": "MDN：429",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429",
+        "q": "This mechanism of asking the client to slow down the rate of requests is commonly called \" rate limiting \". A Retry-After header may be included to this response to indicate how long a client should wait before making the request again."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q221",
+      "kind": "choice",
+      "ref": "s22",
+      "prompt": "500 到 599 的状态码说明什么？",
+      "explain": "见 2.2：5xx 是服务器错误。",
+      "options": [
+       {
+        "t": "服务器那边出了错，不是你的请求写错了",
+        "ok": true
+       },
+       {
+        "t": "资源永久搬家了，要去新地址",
+        "ok": false
+       },
+       {
+        "t": "你的请求写得有问题，要改正",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q222",
+      "kind": "blank",
+      "ref": "s22",
+      "prompt": "收到 301 说明资源____了，响应里会给新地址。",
+      "explain": "见 2.2：301 表示资源永久搬家，去新地址重新请求。",
+      "accept": [
+       "搬家"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q223",
+      "kind": "blank",
+      "ref": "s22",
+      "prompt": "请求太快被网站限速时，收到的状态码是____。",
+      "explain": "见 2.2：429 表示请求太多，这是限速。",
+      "accept": [
+       "429"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s23",
+    "heading": "2.3 头、参数与正文",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>请求头是你随请求附带的一小组说明。爬虫最常碰的一种是 <code>Cookie</code>：网站发给你的一小段身份标记，下次请求带上它，服务器就认得你。它长这样：<code>Cookie: name=value; name2=value2</code>，一组对的列表，分号隔开。第 5 课讲登录时，它是主角。</p><p>参数放在 URL 的 <code>?</code> 后面，成对写：<code>?page=2&amp;size=20</code> 翻页、定条数常常就靠它。正文是你 POST 时随请求发过去的数据，表单、JSON 都走这里。 GET 一般没有正文，要发的数据都塞在参数里。</p>",
+      "src": [
+       {
+        "t": "MDN：Cookie",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cookie",
+        "q": "Pairs in the list are separated by a semicolon and a space."
+       },
+       {
+        "t": "MDN：HTTP 消息",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Messages",
+        "q": "Headers are metadata sent with a request after the start line and before the body."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q231",
+      "kind": "blank",
+      "ref": "s23",
+      "prompt": "URL 里 <code>?page=2&amp;size=20</code> 这种写在 ? 后面的东西叫____。",
+      "explain": "见 2.3：参数放在 URL 的?后面，成对写。",
+      "accept": [
+       "参数"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q232",
+      "kind": "choice",
+      "ref": "s23",
+      "prompt": "<code>Cookie: name=value</code> 里这个头是干什么用的？",
+      "explain": "见 2.3：Cookie 是网站发的身份标记，下次请求带上它服务器就认得你。",
+      "options": [
+       {
+        "t": "带上它，服务器就认得你是谁，是网站发的身份标记",
+        "ok": true
+       },
+       {
+        "t": "它用来压缩响应，节省流量",
+        "ok": false
+       },
+       {
+        "t": "它告诉服务器你想看哪种语言的页面",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q233",
+      "kind": "blank",
+      "ref": "s23",
+      "prompt": "POST 提交的数据装在请求的____里，表单和 JSON 都走这里。",
+      "explain": "见 2.3：正文是你 POST 时随请求发过去的数据。",
+      "accept": [
+       "正文"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s24",
+    "heading": "2.4 动手：用 httpbin 看请求长什么样",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>httpbin.org 是一个专门给你试请求的免费服务：你把请求发给它，它把你发的原样回给你。它是“HTTP 请求与响应的简单服务”，首页写明对每个客户端 IP 的限速大约每秒 17 个请求，超了它会真的回 429——正好让你亲眼见到上一节说的状态码。</p><p>你在学 Python，现在就能试。打开终端（如果 requests 没装：<code>pip install requests</code>），跑这几行：</p><pre><code>import requests\nr = requests.get('https://httpbin.org/get')\nprint(r.status_code)   # 200\nprint(r.json()['headers']['User-Agent'])  # 你的请求头里自称是谁</code></pre><p>最后那个 User-Agent 大概是 <code>python-requests/2.x</code>——requests 库默认自报家门。网页里的代码先跑就行，第 3 课开始每课都有可跑的代码。</p><p>几个常用端点：<code>/get</code> 看你的请求头；<code>/status/429</code> 直接回你一个 429；<code>/delay/3</code> 故意慢 3 秒再回，让你测超时。</p>",
+      "src": [
+       {
+        "t": "httpbin.org",
+        "u": "https://httpbin.org/",
+        "q": "A simple HTTP Request &amp; Response Service."
+       },
+       {
+        "t": "httpbin.org",
+        "u": "https://httpbin.org/",
+        "q": "On httpbin.org, each client IP can make about 17 requests per second, and 2 per second to the body-echo endpoints"
+       },
+       {
+        "t": "requests 文档：快速上手",
+        "u": "https://requests.readthedocs.io/en/latest/user/quickstart/",
+        "q": "Making a request with Requests is very simple. Begin by importing the Requests module:"
+       },
+       {
+        "t": "requests 源码：utils.py",
+        "u": "https://raw.githubusercontent.com/psf/requests/main/src/requests/utils.py",
+        "q": "def default_user_agent(name: str = \"python-requests\") -> str:"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q241",
+      "kind": "choice",
+      "ref": "s24",
+      "prompt": "<code>requests.get('https://httpbin.org/get')</code> 发出的请求，默认 UA 是什么样的？",
+      "explain": "见 2.4：requests 默认 UA 就是 python-requests，源码里 default_user_agent 写着它。",
+      "options": [
+       {
+        "t": "写着 python-requests/2.x，自报家门",
+        "ok": true
+       },
+       {
+        "t": "空着，什么都不写",
+        "ok": false
+       },
+       {
+        "t": "随机生成一个浏览器的样子",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q242",
+      "kind": "blank",
+      "ref": "s24",
+      "prompt": "想看一个 429 长什么样，可以请求 httpbin 的 <code>/status/____</code>。",
+      "explain": "见 2.4：/status/429 直接回一个 429。",
+      "accept": [
+       "429"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q243",
+      "kind": "qa",
+      "ref": "s24",
+      "prompt": "跑一遍本节的代码。如果 <code>print(r.status_code)</code> 输出的不是 200 而是异常或 4xx/5xx，你打算按什么顺序排查？",
+      "explain": "见 2.4：正文最后一段和 2.2 的状态码分类。",
+      "answer": "先看异常信息：连不上多半是网络或代理问题；404 是网址打错；429 是太快了等一等；5xx 是服务那边的问题，换个时间再试。排查顺序：先看状态码和异常，再对照第 2.2 节那张分类表定位是谁的问题。",
+      "points": [
+       "先看状态码或异常信息本身",
+       "按 2.2 的分类定位：4xx 是自己这边的问题，5xx 是对方的问题"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l3",
+  "num": 3,
+  "title": "第一个爬虫",
+  "sub": "requests 拉网页、找到下一个链接、循环抓下去",
+  "sections": [
+   {
+    "id": "s31",
+    "heading": "3.1 requests：拉一个网页",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>爬虫最核心的动作就一行：<code>r = requests.get(url)</code>。requests 是 Python 最常用的 HTTP 库，文档的例子也是这么起的头：导入 requests，调 <code>requests.get()</code> 拿到一个响应对象 <code>r</code>。要拿回网页文本用 <code>r.text</code>，它已经帮你按编码解码好了；拿二进制（图片、文件）用 <code>r.content</code>；如果响应是 JSON，用 <code>r.json()</code> 直接得到 Python 对象。</p><p>带参数不用手拼 URL：<code>requests.get('https://httpbin.org/get', params={'key1':'value1'})</code>，requests 会替你拼成 <code>...?key1=value1</code>。第 2 课跑过 httpbin 的你，把那个脚本再开一次就能看到参数栏里有它。</p>",
+      "src": [
+       {
+        "t": "requests 文档：快速上手",
+        "u": "https://requests.readthedocs.io/en/latest/user/quickstart/",
+        "q": "Making a request with Requests is very simple. Begin by importing the Requests module:"
+       },
+       {
+        "t": "requests 文档：快速上手",
+        "u": "https://requests.readthedocs.io/en/latest/user/quickstart/",
+        "q": "We can read the content of the server’s response."
+       },
+       {
+        "t": "requests 文档：快速上手",
+        "u": "https://requests.readthedocs.io/en/latest/user/quickstart/",
+        "q": "There’s also a builtin JSON decoder, in case you’re dealing with JSON data:"
+       },
+       {
+        "t": "requests 文档：快速上手",
+        "u": "https://requests.readthedocs.io/en/latest/user/quickstart/",
+        "q": "to pass key1=value1 and key2=value2 to httpbin.org/get, you would use the following code:"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q311",
+      "kind": "blank",
+      "ref": "s31",
+      "prompt": "拿回网页的文本用 <code>r.____</code>，拿二进制用 <code>r.content</code>。",
+      "explain": "见 3.1：网页文本是 r.text，二进制是 r.content。",
+      "accept": [
+       "text"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q312",
+      "kind": "blank",
+      "ref": "s31",
+      "prompt": "响应如果是 JSON，用 <code>r.____()</code> 直接得到 Python 对象。",
+      "explain": "见 3.1：r.json() 直接得到 Python 对象。",
+      "accept": [
+       "json"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q313",
+      "kind": "choice",
+      "ref": "s31",
+      "prompt": "<code>requests.get(url, params={'page': 2})</code> 会发生什么？",
+      "explain": "见 3.1：params 会替你拼进 URL。",
+      "options": [
+       {
+        "t": "requests 把参数拼进 URL，变成 ...?page=2",
+        "ok": true
+       },
+       {
+        "t": "参数会被 POST 到服务器，写在正文里",
+        "ok": false
+       },
+       {
+        "t": "requests 报错，参数必须自己写进 URL",
+        "ok": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s32",
+    "heading": "3.2 解析 HTML：先认识结构",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>拿回来的网页是一大串 HTML 文本。HTML 是嵌套的标签结构：<code>&lt;p&gt;一段文字&lt;/p&gt;</code>、<code>&lt;a href=\"/next\"&gt;下一页&lt;/a&gt;</code>。标签可以带属性，<code>href</code> 就是 <code>&lt;a&gt;</code> 标签的属性，说明这个链接去哪里。标签上还能挂 class 和 id：class 是一组用空格分开的类名，用来归组；id 在文档里标识唯一一个元素。这两个是爬虫定位内容的抓手。</p><p>浏览器里那份 DOM 是页面在内存里的对象表示：程序靠它改变文档的结构和内容。你解析 HTML，就是在自己程序里重建一份类似 DOM 的树，然后在树上找东西。Beautiful Soup 是 Python 最常用的解析库，它的文档一句话说清它做什么：把解析树给你，提供顺手的导航、搜索和修改方式。</p>",
+      "src": [
+       {
+        "t": "MDN：<a>",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a",
+        "q": "A sadly common mistake is to only link the words \"click here\" or \"here\":"
+       },
+       {
+        "t": "MDN：class 属性",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/class",
+        "q": "The class attribute is a list of class values separated by ASCII whitespace ."
+       },
+       {
+        "t": "MDN：id 属性",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/id",
+        "q": "To avoid such conflicts, always use the Document.getElementById() or Document.querySelector() method to access elements by ID."
+       },
+       {
+        "t": "MDN：DOM",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model",
+        "q": "It represents the page so that programs can change the document structure, style, and content."
+       },
+       {
+        "t": "Beautiful Soup 文档",
+        "u": "https://www.crummy.com/software/BeautifulSoup/bs4/doc/",
+        "q": "with your favorite parser to provide idiomatic ways of navigating, searching, and modifying the parse tree."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q321",
+      "kind": "blank",
+      "ref": "s32",
+      "prompt": "HTML 里 <code>&lt;a&gt;</code> 标签的 href 属性说明这个链接____。",
+      "explain": "见 3.2：href 说明链接去哪里。",
+      "accept": [
+       "去哪里"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q322",
+      "kind": "choice",
+      "ref": "s32",
+      "prompt": "class 和 id 有什么区别？",
+      "explain": "见 3.2：id 唯一，class 是一组类名。",
+      "options": [
+       {
+        "t": "两者完全一样，随便用哪个",
+        "ok": false
+       },
+       {
+        "t": "class 标识唯一元素，id 用来归组",
+        "ok": false
+       },
+       {
+        "t": "id 标识文档里唯一一个元素，class 是一组用空格分开的类名，用来归组",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q323",
+      "kind": "blank",
+      "ref": "s32",
+      "prompt": "Beautiful Soup 的作用：把 HTML 解析成树，提供顺手的____、搜索和修改方式。",
+      "explain": "见 3.2：文档原话是导航、搜索和修改解析树。",
+      "accept": [
+       "导航"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s33",
+    "heading": "3.3 找到内容，找到下一个链接",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>爬虫的两个核心动作在这节碰头。第一个：在解析好的树上定位内容。Beautiful Soup 提供 <code>find</code>（找第一个）和 <code>find_all</code>（找全部），按标签名和属性筛：<code>soup.find_all('a', class_='next')</code> 把所有 class 里有 next 的链接找出来。第二个：从结果里拿到下一个 URL，继续 <code>requests.get()</code>。“解析 → 提取链接 → 再请求”循环往复，这就是爬虫的全部骨架。</p><p>还有一组更省事的定位写法：CSS 选择器。它本来是 CSS 里用来挑元素的记号，但 MDN 说得明白：选择器在 JavaScript 里同样用来挑 DOM 节点， BeautifulSoup 和 Scrapy 也吃这套记号。 <code>soup.select('div.quote &gt; span.text')</code> 一行顶好几行 find。</p>",
+      "src": [
+       {
+        "t": "Beautiful Soup 文档",
+        "u": "https://www.crummy.com/software/BeautifulSoup/bs4/doc/",
+        "q": "violates your expectations. This document covers Beautiful Soup version 4.15.0. The examples in"
+       },
+       {
+        "t": "MDN：CSS 选择器",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_selectors",
+        "q": "In CSS, selectors are patterns used to match, or select, the elements you want to style. Selectors are also used in JavaScript to enable selecting the DOM nodes to return as a NodeList ."
+       },
+       {
+        "t": "Scrapy 文档：Selectors",
+        "u": "https://docs.scrapy.org/en/latest/topics/selectors.html",
+        "q": "to extract data from the HTML source. There are several libraries available to"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q331",
+      "kind": "blank",
+      "ref": "s33",
+      "prompt": "Beautiful Soup 里，找全部匹配元素的函数是 <code>find____</code>。",
+      "explain": "见 3.3：find_all 找全部，find 找第一个。",
+      "accept": [
+       "all",
+       "_all"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q332",
+      "kind": "choice",
+      "ref": "s33",
+      "prompt": "“解析 → 提取链接 → 再请求”循环往复，说明爬虫的骨架是什么？",
+      "explain": "见 3.3：这就是爬虫的全部骨架。",
+      "options": [
+       {
+        "t": "一个一次性把整个网站下载下来的压缩工具",
+        "ok": false
+       },
+       {
+        "t": "一个把 HTML 转成 JSON 的格式转换器",
+        "ok": false
+       },
+       {
+        "t": "一个不断从页面里找新 URL 再去请求的循环",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q333",
+      "kind": "blank",
+      "ref": "s33",
+      "prompt": "<code>soup.____('div.quote &gt; span.text')</code> 用一行挑出嵌套的元素，靠的是 CSS 选择器。",
+      "explain": "见 3.3：select 用 CSS 选择器。",
+      "accept": [
+       "select"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s34",
+    "heading": "3.4 练一遍：一个小爬虫",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>把三个动作连起来。下面这个小爬虫做的事：抓一个页面，把上面所有链接的地址收集起来。它不到 15 行，你可以在自己电脑上直接跑：</p><pre><code>import requests\nfrom bs4 import BeautifulSoup\n\nurl = 'https://quotes.toscrape.com/'\nr = requests.get(url)\nsoup = BeautifulSoup(r.text, 'html.parser')\n\nfor a in soup.select('a'):\n    print(a.get('href'))</code></pre><p>quotes.toscrape.com 是一个专门给人练习爬虫的网站（这句话是整理者的判断，它首页自己就是一份练习题）。想把它写成能一直跑下去的爬虫，还要加两样东西：一个“已经见过哪些 URL”的集合，防止同一个页面抓两遍；一段循环，把队列里的 URL 一个个取出来请求。这两样在第 14 课（并发、去重、调度）里正式讲。</p><p>学爬虫不需要一开始就上框架，但知道主流工具长什么样有好处：Scrapy 是 Python 最出名的爬虫框架，用 Python 写成，教程里的示例是建一个爬名言网站的爬虫、导出数据、递归跟进链接——跟你在本课手写的东西一模一样，只是框架替你管好了循环、并发和存文件。等手写的爬到第三课的程度，再去看它，你会发现每一样都眼熟。</p>",
+      "src": [
+       {
+        "t": "Scrapy 官网：quotes.toscrape.com",
+        "u": "https://quotes.toscrape.com/",
+        "q": "“The world as we have created it is a process of our thinking. It cannot be changed without changing our thinking.”"
+       },
+       {
+        "t": "Scrapy 文档：入门教程",
+        "u": "https://docs.scrapy.org/en/latest/intro/tutorial.html",
+        "q": "This tutorial will walk you through these tasks: Creating a new Scrapy project Writing a spider to crawl a site and extract data Exporting the scraped data using the command line Changing the spider to recursively follow links"
+       },
+       {
+        "t": "Scrapy 文档：入门教程",
+        "u": "https://docs.scrapy.org/en/latest/intro/tutorial.html",
+        "q": "Scrapy is written in Python . The more you learn about Python, the more you"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q341",
+      "kind": "choice",
+      "ref": "s34",
+      "prompt": "为什么抓过的页面还要记在一个集合里？",
+      "explain": "见 3.4：记下已见过的 URL，防止抓两遍。",
+      "options": [
+       {
+        "t": "集合比列表占用内存少，纯粹是性能优化",
+        "ok": false
+       },
+       {
+        "t": "防止同一个页面抓两遍，转圈浪费自己也给网站添麻烦",
+        "ok": true
+       },
+       {
+        "t": "为了让代码看起来更长更专业",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q342",
+      "kind": "blank",
+      "ref": "s34",
+      "prompt": "Scrapy 是 Python 写成的爬虫____，替你管好循环、并发和存文件。",
+      "explain": "见 3.4：Scrapy 是 Python 最出名的爬虫框架。",
+      "accept": [
+       "框架"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q343",
+      "kind": "qa",
+      "ref": "s34",
+      "prompt": "把本节的 15 行小爬虫跑起来，说说它做了哪三件事？分别对应第几小节讲的动作？",
+      "explain": "见 3.4：代码逐行对应前面三节。",
+      "answer": "发请求拉网页（3.1 requests.get）、解析 HTML 建树（3.2 BeautifulSoup）、从树上挑出所有 a 标签的 href 打印出来（3.3 select）。它没有做的：跟进链接、去重、限速——那是后面课的内容。",
+      "points": [
+       "发请求：requests.get",
+       "解析：BeautifulSoup",
+       "提取：select 挑 a 的 href"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l4",
+  "num": 4,
+  "title": "解析与取数",
+  "sub": "从 HTML 里把你要的数据稳稳抠出来，存成能用的格式",
+  "sections": [
+   {
+    "id": "s41",
+    "heading": "4.1 定位的思路：就近挑抓手",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>定位一个元素，抓手不外乎三种：标签名、class、id。挑选的思路是“就近”：先看你目标元素自己带什么，再看它周围有什么。id 最强，一个页面只有一个，目标元素有 id 就直接用它；class 次之，常用来标记一类东西（商品卡、评论条）；标签名最泛，一般要和别的条件组合。只有两个抓手都不够时，才用层级关系（谁的里面、第几个）兜底。</p><p>挑抓手有一条实用规则：别选那种看着像自动生成的 class（一长串无意义的字母数字）。网站改版时，人起的名字（<code>price</code>、<code>title</code>）比机器生成的更可能保留。（整理者提示：这条是我的经验，没有出处，但写爬的人迟早都要学会它。）</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q411",
+      "kind": "choice",
+      "ref": "s41",
+      "prompt": "定位元素的三个抓手，按“定位能力”从强到弱排是？",
+      "explain": "见 4.1：id 唯一最强，class 次之，标签名最泛。",
+      "options": [
+       {
+        "t": "三者完全等价，怎么顺手怎么来",
+        "ok": false
+       },
+       {
+        "t": "标签名、class、id——越常见的越稳",
+        "ok": false
+       },
+       {
+        "t": "id（唯一）、class（一类）、标签名（最泛，要组合）",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q412",
+      "kind": "blank",
+      "ref": "s41",
+      "prompt": "挑 class 时，人起的名字（price、title）比机器生成的长串更可能在改版后保留。这条是整理者的____，没有出处。",
+      "explain": "见 4.1：正文写明这条是整理者的经验。",
+      "accept": [
+       "经验"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q413",
+      "kind": "qa",
+      "ref": "s41",
+      "prompt": "目标元素自己没有 id、class 也是一串自动生成的乱码，你怎么定位它？",
+      "explain": "见 4.1：层级关系兜底的思路。",
+      "answer": "退而求其次用层级关系：看它父元素的 id 或 class（父元素的名字往往像人起的），写成“某个父元素下面的某个标签”这种组合选择器；再不行看它的文本内容特征。这样定位比直接用乱码 class 稳，因为改版时父结构比装饰性 class 更稳。",
+      "points": [
+       "用父元素的 id/class 组合选择器",
+       "理由：父结构比自动生成的 class 稳"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s42",
+    "heading": "4.2 CSS 选择器进阶",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>第 3 课用过 <code>select('a')</code> 这类简单选择器，这里补几个爬虫天天用的写法。<code>div.quote</code>：class 为 quote 的 div；<code>#main</code>：id 为 main 的元素；<code>div &gt; p</code>：div 的直接子元素 p（不隔层）；<code>a[href]</code>：带 href 属性的 a；<code>a[href^=\"https://\"]</code>：href 以 https:// 开头的 a。组合起来基本够用。</p><p>Scrapy 自带的选择器比 BeautifulSoup 快，还多送一套 XPath 写法。选择器这门“语言”不是哪一家库的私产：MDN 的定义里说，它既给 CSS 用，也给 JavaScript 挑 DOM 节点用，BeautifulSoup 和 Scrapy 也吃这套记号。学会了，四处处处能用。</p>",
+      "src": [
+       {
+        "t": "MDN：CSS 选择器",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_selectors",
+        "q": "In CSS, selectors are patterns used to match, or select, the elements you want to style."
+       },
+       {
+        "t": "Scrapy 文档：Selectors",
+        "u": "https://docs.scrapy.org/en/latest/topics/selectors.html",
+        "q": "To actually extract the textual data, you must call the selector .get() or .getall() methods"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q421",
+      "kind": "blank",
+      "ref": "s42",
+      "prompt": "选择器 <code>div.quote &gt; p</code> 里，<code>&gt;</code> 的含义是：只要 div 的____子元素。",
+      "explain": "见 4.2：> 表示直接子元素，不隔层。",
+      "accept": [
+       "直接"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q422",
+      "kind": "blank",
+      "ref": "s42",
+      "prompt": "挑出 href 以 https:// 开头的链接，写法是 <code>a[href^=\"____\"]</code>。",
+      "explain": "见 4.2：href^=\"https://\" 挑 href 以它开头的。",
+      "accept": [
+       "https://"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q423",
+      "kind": "choice",
+      "ref": "s42",
+      "prompt": "CSS 选择器这套记号，你在哪里能用到？",
+      "explain": "见 4.2：它是通用记号，处处能用。",
+      "options": [
+       {
+        "t": "只在 CSS 文件里有用",
+        "ok": false
+       },
+       {
+        "t": "只有浏览器里的 JavaScript 能用",
+        "ok": false
+       },
+       {
+        "t": "CSS、JavaScript、BeautifulSoup、Scrapy——都是同一套",
+        "ok": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s43",
+    "heading": "4.3 取数：拿到的不一定是你要的",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>从树上拿到元素之后，取数有讲究。BeautifulSoup 里：元素的 <code>.text</code> 是它包着的所有文字（连同子元素的）；元素的 <code>['href']</code> 或 <code>.get('href')</code> 拿属性值——<code>.get()</code> 的好处是属性不存在时返回 None 而不是报错，循环里用它更稳。要注意拿回来的文本两头常有空白（换行、空格），<code>.strip()</code> 一下再存。</p><p>另一种常见情况：数字、日期其实藏在属性里。时间戳常在 <code>&lt;time datetime=\"2026-12-20\"&gt;</code> 的 datetime 属性里，比显示出来的“3 天前”有用得多。取数前看一眼 HTML 原文，别想当然。</p>",
+      "src": [
+       {
+        "t": "Beautiful Soup 文档",
+        "u": "https://www.crummy.com/software/BeautifulSoup/bs4/doc/",
+        "q": "These instructions illustrate all major features of Beautiful Soup 4,"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q431",
+      "kind": "blank",
+      "ref": "s43",
+      "prompt": "循环里取属性值，用 <code>.____('href')</code> 比下标取更稳：属性不存在时它返回 None 而不是报错。",
+      "explain": "见 4.3：.get() 拿不到返回 None，不炸循环。",
+      "accept": [
+       "get"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q432",
+      "kind": "choice",
+      "ref": "s43",
+      "prompt": "页面上显示“3 天前”，你想要精确日期，去哪里找？",
+      "explain": "见 4.3：精确数据常藏在属性里。",
+      "options": [
+       {
+        "t": "把显示文本“3 天前”原样存下来",
+        "ok": false
+       },
+       {
+        "t": "没办法，只能自己估",
+        "ok": false
+       },
+       {
+        "t": "元素的属性里，比如 &lt;time datetime=\"...\"&gt; 的 datetime",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q433",
+      "kind": "blank",
+      "ref": "s43",
+      "prompt": "取回来的文本两头常有空白，用字符串的 <code>.____()</code> 去掉再存。",
+      "explain": "见 4.3：.strip() 去两头空白。",
+      "accept": [
+       "strip"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s44",
+    "heading": "4.4 存数：JSON、JSON Lines 和 CSV",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>抓下来的数据要存成文件。三种常用格式：JSON 适合存结构化的对象（一次全量读进内存，之后照着键取）；JSON Lines（每行一个 JSON 对象）适合边抓边写——一行就是一条，写坏了也不影响别的行，流式追加很方便；CSV 是表格格式，适合最终给人用 Excel 看的数据。Scrapy 的教程也是这么教的：导出用 JSON，追加考虑 JSON Lines。</p><p>爬到 4.4 这个程度，你已经能独立完成“抓一个站 → 定位 → 取数 → 存文件”的全流程了。这是基础篇的终点。从下一课起进阶篇：Cookie 与登录、动态页面、抓接口——爬虫真正的难点都在那里。</p>",
+      "src": [
+       {
+        "t": "Scrapy 文档：入门教程",
+        "u": "https://docs.scrapy.org/en/latest/intro/tutorial.html",
+        "q": "The JSON Lines format is useful because it’s stream-like, so you can easily"
+       },
+       {
+        "t": "Scrapy 文档：入门教程",
+        "u": "https://docs.scrapy.org/en/latest/intro/tutorial.html",
+        "q": "serialized in JSON . The -O command-line switch overwrites any existing file; use -o instead"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q441",
+      "kind": "blank",
+      "ref": "s44",
+      "prompt": "每行一个 JSON 对象、适合边抓边写的格式叫 JSON ____。",
+      "explain": "见 4.4：JSON Lines 一行一条，流式追加。",
+      "accept": [
+       "Lines"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q442",
+      "kind": "choice",
+      "ref": "s44",
+      "prompt": "要存的数据最终是给人用 Excel 看的，选哪种格式？",
+      "explain": "见 4.4：给人看表格选 CSV。",
+      "options": [
+       {
+        "t": "HTML，所见即所得",
+        "ok": false
+       },
+       {
+        "t": "JSON，嵌套结构信息最全",
+        "ok": false
+       },
+       {
+        "t": "CSV，表格格式，Excel 直接打开",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q443",
+      "kind": "qa",
+      "ref": "s44",
+      "prompt": "JSON 和 JSON Lines 怎么选？各说一句。",
+      "explain": "见 4.4：正文第一段。",
+      "answer": "整份数据一次读入、之后按键取，用 JSON；边抓边写、或者文件很大要一行一行处理，用 JSON Lines——写坏了只坏一行，追加也不破坏已有内容。",
+      "points": [
+       "JSON：一次读入、按键取",
+       "JSON Lines：流式追加，坏一行不坏全部"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l5",
+  "num": 5,
+  "title": "Cookie 与登录",
+  "sub": "带着身份请求：会话、Cookie、登录态怎么保住",
+  "sections": [
+   {
+    "id": "s51",
+    "heading": "5.1 HTTP 是“记不住”的",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>第 2 课学的 HTTP 有个对爬虫影响很大的特点：每条请求都是独立的，服务器默认不记得你上一条请求发过什么。维基百科对登录会话的定义也说明了这一点：登录会话是“从登录到登出之间的活动时段”——服务器得靠某种额外的机制，才能把这一段里的多个请求归到同一个人身上。</p><p>这个机制最常见的就是 <strong>Cookie</strong>：网站用响应头 Set-Cookie 发给你一小块数据，浏览器把它存在设备上；你之后每次请求都带上它，服务器才认得你。维基百科的定义：cookie 是网站服务器在你浏览时创建的一小块数据，由浏览器存放在你的设备上；一次会话里可以放多块。</p>",
+      "src": [
+       {
+        "t": "Wikipedia：Login session",
+        "u": "https://en.wikipedia.org/wiki/Login_session",
+        "q": "In computing, a login session (or logon session on Windows NT -based systems) is the period of activity between a user logging in and logging out of a (multi-user) operating system ."
+       },
+       {
+        "t": "Wikipedia：HTTP cookie",
+        "u": "https://en.wikipedia.org/wiki/HTTP_cookie",
+        "q": "An HTTP cookie (also called web cookie , Internet cookie , browser cookie , or simply cookie ) is a small block of data created by a web server while a user is browsing a website and placed on the user's computer or other device by the user's web browser ."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q511",
+      "kind": "choice",
+      "ref": "s51",
+      "prompt": "HTTP 默认记住“你上一条请求发过什么”吗？",
+      "explain": "见 5.1：HTTP 每条请求独立，认人靠 Cookie 等机制。",
+      "options": [
+       {
+        "t": "不记住，每条请求都独立，靠 Cookie 这类机制才能认人",
+        "ok": true
+       },
+       {
+        "t": "看网站规模，大网站记住，小网站不记",
+        "ok": false
+       },
+       {
+        "t": "记住，服务器天生知道每个用户的历史",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q512",
+      "kind": "blank",
+      "ref": "s51",
+      "prompt": "网站用响应头____发给你一小块数据，浏览器把它存在设备上。",
+      "explain": "见 5.1：Set-Cookie 是服务器发 Cookie 的响应头。",
+      "accept": [
+       "Set-Cookie"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q513",
+      "kind": "blank",
+      "ref": "s51",
+      "prompt": "cookie 是网站服务器在你浏览时创建的一小块____，由浏览器存放在你的设备上。",
+      "explain": "见 5.1：维基百科定义，cookie 是一小块数据。",
+      "accept": [
+       "数据"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s52",
+    "heading": "5.2 requests.Session：让程序“记住”Cookie",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>浏览器会自动存发 Cookie、带 Cookie，requests 默认不会：<code>requests.get()</code> 发出去的每条请求都是陌生面孔。解决工具是 <strong>Session</strong>：requests 文档原话，Session 对象让你跨请求保留某些参数，还会把同一个 Session 实例发出的所有请求的 cookie 保留下来，并复用底层的连接池。</p><p>用法就两行：<code>s = requests.Session()</code> 之后用 <code>s.get(...)</code> 代替 <code>requests.get(...)</code>。文档的示例先请求一个设置 cookie 的网址，再请求 /cookies，响应里就能看到刚发的 cookie。凡是带登录态的爬取，一律从头到尾用同一个 Session——这是本课最要紧的一条实践。</p>",
+      "src": [
+       {
+        "t": "requests 文档：高级用法",
+        "u": "https://requests.readthedocs.io/en/latest/user/advanced/",
+        "q": "The Session object allows you to persist certain parameters across requests. It also persists cookies across all requests made from the Session instance, and will use urllib3’s connection pooling ."
+       },
+       {
+        "t": "requests 文档：高级用法",
+        "u": "https://requests.readthedocs.io/en/latest/user/advanced/",
+        "q": "Let’s persist some cookies across requests: s = requests . Session ()  s . get ( 'https://httpbin.org/cookies/set/sessioncookie/123456789' )  r = s . get ( 'https://httpbin.org/cookies' )"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q521",
+      "kind": "choice",
+      "ref": "s52",
+      "prompt": "requests.get() 和 Session 的区别是什么？",
+      "explain": "见 5.2：Session 持久化参数、保留 cookie、复用连接池。",
+      "options": [
+       {
+        "t": "Session 会跨请求保留 cookie 和参数，requests.get() 每条都是陌生面孔",
+        "ok": true
+       },
+       {
+        "t": "没有区别，Session 只是 requests.get 的别名",
+        "ok": false
+       },
+       {
+        "t": "Session 更快，但不会保存 cookie",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q522",
+      "kind": "blank",
+      "ref": "s52",
+      "prompt": "用 Session 发请求的写法：<code>s = requests.Session()</code> 之后用 <code>s.____(...)</code> 代替 requests.get(...)。",
+      "explain": "见 5.2：s.get(...) 代替 requests.get(...)。",
+      "accept": [
+       "get"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q523",
+      "kind": "qa",
+      "ref": "s52",
+      "prompt": "你要写一个需要登录的爬虫，为什么必须用 Session？说出两秒的理由。",
+      "explain": "见 5.2：正文两段。",
+      "answer": "一是 Session 会跨请求保留 cookie：登录拿到的那块身份标记要在后续每条请求里带上，不然每条都被当成没登录；二是 Session 复用底层连接，对同一个站的连续请求更快也更省。不这样做的话，第二条请求开始登录态就丢了。",
+      "points": [
+       "cookie 要跨请求保留（Session 的职责）",
+       "复用连接/参数顺带受益",
+       "不用的话登录态立刻丢"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s53",
+    "heading": "5.3 登录是怎么回事",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>网页登录的流程拆开看很朴素：你在登录页填用户名密码，浏览器发一条 POST 把表单数据交给服务器；服务器核对后发回 Set-Cookie（通常是一个会话标识），从此这个 Cookie 就是你的“通行证”，后续请求都靠它证明身份。requests 里就是 <code>s.post(登录网址, data={'用户名字段': ..., '密码字段': ...})</code>，之后同一个 Session 自动带着通行证。</p><p>有两个现实问题要提前知道（整理者提示，这是经验归纳不是文档原话）。一，表单里常藏着你看不见的字段（比如防 CSRF 的 token）：CSRF 是“跨站请求伪造”，网站为防它会在表单里塞一个随机值，你得先 GET 登录页、从 HTML 里把这个值抠出来一起 POST。二，用户名密码的字段名不一定是 password，要在登录页的 HTML 里看 <code>&lt;input&gt;</code> 的 name 属性。</p>",
+      "src": [
+       {
+        "t": "MDN：CSRF",
+        "u": "https://developer.mozilla.org/en-US/docs/Glossary/CSRF",
+        "q": "thinking that the user intended it. A CSRF attack is possible if a website: Uses HTTP requests to change some state on the server Uses only cookies to validate that the request came from an authenticated user"
+       },
+       {
+        "t": "MDN：Set-Cookie",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie",
+        "q": "To send multiple cookies, multiple Set-Cookie headers should be sent in the same response."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q531",
+      "kind": "blank",
+      "ref": "s53",
+      "prompt": "登录时提交用户名密码用的是____方法。",
+      "explain": "见 5.3：浏览器发一条 POST 把表单交给服务器。",
+      "accept": [
+       "POST"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q532",
+      "kind": "choice",
+      "ref": "s53",
+      "prompt": "表单里那个看不见的 CSRF token 是防什么的？",
+      "explain": "见 5.3：CSRF 是跨站请求伪造，token 是网站防它的手段。",
+      "options": [
+       {
+        "t": "防病毒：它保护你的电脑不被感染",
+        "ok": false
+       },
+       {
+        "t": "防爬虫：它是专门用来检测程序的暗号",
+        "ok": false
+       },
+       {
+        "t": "防跨站请求伪造：网站要求提交的请求带着一个临时随机值",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q533",
+      "kind": "blank",
+      "ref": "s53",
+      "prompt": "用户名密码的表单字段名，要去登录页的 HTML 里看 <code>&lt;input&gt;</code> 的____属性。",
+      "explain": "见 5.3：字段名看 input 的 name 属性，不一定叫 password。",
+      "accept": [
+       "name"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s54",
+    "heading": "5.4 动手：用 httpbin 体验 Cookie",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>httpbin 正好有练 Cookie 的端点。<code>/cookies/set/名字/值</code> 会给你发一块 Cookie（我实测：访问 /cookies/set/k1/v1 返回 200，本地存下了 k1=v1）；<code>/cookies</code> 会把当前 Session 里带的 Cookie 原样显示出来。跑这一段：</p><pre><code>import requests\ns = requests.Session()\ns.get('https://httpbin.org/cookies/set/course/hello')\nr = s.get('https://httpbin.org/cookies')\nprint(r.json())  # 应该能看到 course: hello</code></pre><p>换成普通的 <code>requests.get('https://httpbin.org/cookies')</code> 再试一次，你会看到 cookie 是空的——这就是 5.2 说的事，亲手摸一遍比看十遍都牢。</p>",
+      "src": [
+       {
+        "t": "httpbin.org",
+        "u": "https://httpbin.org/",
+        "q": "httpbin.org sits behind proxies, so /headers and the headers field of every response hide the headers they add ( X-Forwarded-For , X-Real-Ip , Via and similar). Add the query parameter show_env ( ?show_env=1 , any value) to see them: /headers?show_env=1 . It also shows cookies that are hidden by default."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q541",
+      "kind": "blank",
+      "ref": "s54",
+      "prompt": "给 Session 发一块 Cookie，请求的路径是 <code>/cookies/set/名字/值</code>；看当前带的 Cookie，请求____。",
+      "explain": "见 5.4：/cookies 把当前带的 Cookie 显示出来。",
+      "accept": [
+       "/cookies"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q542",
+      "kind": "qa",
+      "ref": "s54",
+      "prompt": "把本节的代码跑一遍，说出“用 Session”和“不用 Session”各看到什么？",
+      "explain": "见 5.4：正文最后一段。",
+      "answer": "用 Session：先访问 /cookies/set/course/hello 再访问 /cookies，响应 JSON 里能看到 course: hello。不用 Session（直接 requests.get /cookies）：cookie 是空的，因为第二条请求不知道第一条发生过什么。",
+      "points": [
+       "用 Session 能看到发过的 cookie",
+       "不用 Session 看到的是空的"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s55",
+    "heading": "5.5 除了表单登录：别的凭证方式",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>不是所有网站的登录都走表单 POST。两种常见的变体：HTTP 基本认证（Basic）——浏览器弹出账号密码框的那种，凭证编码后放在 Authorization 请求头里，MDN 特别提醒它只是编码、不是加密，必须配合 HTTPS 才安全；API Token——很多站点的数据接口要求你在请求头里带一枚提前申请好的令牌，程序爬取反而比模拟登录更常见。</p><p>判断一个站用哪种方式（整理者提示的经验）：打开浏览器开发者工具的 Network 面板看一次真实登录，请求头里有 Authorization 就是 Token/Basic，请求正文里是表单就是表单登录。本课只要求认得出是哪种；写代码时 requests 两种都支持（<code>s.auth=('user','pass')</code> 或 <code>s.headers['Authorization']=...'</code>）。</p>",
+      "src": [
+       {
+        "t": "MDN：HTTP 认证",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Authentication",
+        "q": "The \"Basic\" authentication scheme used in the diagram above sends the credentials encoded but not encrypted."
+       },
+       {
+        "t": "requests 文档：高级用法",
+        "u": "https://requests.readthedocs.io/en/latest/user/advanced/",
+        "q": "s = requests . Session ()  s . auth = ( 'user' , 'pass' )  s . headers . update ({ 'x-test' : 'true' })"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q551",
+      "kind": "blank",
+      "ref": "s55",
+      "prompt": "HTTP 基本认证把凭证放在____请求头里，MDN 提醒它只是编码不是加密。",
+      "explain": "见 5.5：Basic 认证的凭证放在 Authorization 头里。",
+      "accept": [
+       "Authorization"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q552",
+      "kind": "choice",
+      "ref": "s55",
+      "prompt": "怎么判断一个网站用哪种登录方式？",
+      "explain": "见 5.5：Network 面板看真实登录那一条请求。",
+      "options": [
+       {
+        "t": "看网站配色：深色的一定是 Token",
+        "ok": false
+       },
+       {
+        "t": "只能一个一个试，没有判断办法",
+        "ok": false
+       },
+       {
+        "t": "看开发者工具 Network 面板：有 Authorization 头是 Token/Basic，正文是表单是表单登录",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q553",
+      "kind": "qa",
+      "ref": "s55",
+      "prompt": "表单登录和 API Token 各是怎么证明“这条请求是我发的”？",
+      "explain": "见 5.5：两种凭证方式，Cookie 属于表单登录那一路（5.3）。",
+      "answer": "表单登录：POST 表单核对账号密码后，服务器发 Set-Cookie，之后请求靠带的 Cookie 证明身份。API Token：提前申请一枚令牌，每条请求在 Authorization 头里带上它。区别是前者的凭证是服务器发的 Cookie，后者是你自己配的头。",
+      "points": [
+       "表单：登录后靠 Cookie",
+       "Token：每条请求带 Authorization 头"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l6",
+  "num": 6,
+  "title": "动态页面",
+  "sub": "网页数据不在 HTML 里：JS 渲染、浏览器工具、渲染型方案",
+  "sections": [
+   {
+    "id": "s61",
+    "heading": "6.1 为什么有些页面爬不到东西",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>用第 3、4 课的办法去爬某些页面，requests 拉回来的 HTML 里根本没有你要的数据。原因在浏览器的另一半工作：MDN 讲，浏览器拿到第一块数据就开始解析，把网络数据变成 DOM 和 CSSOM，渲染器再用它们把页面画到屏幕上；DOM 是浏览器对标记的内部表示，还能被各种 JavaScript API 操纵。也就是说，页面显示的内容可以是 JS 在浏览器里现场造出来的——HTML 源文件里没有，浏览器跑完才有。</p><p>requests 只做第一步（拿 HTML），不做第二步（跑 JS）。它拿到的相当于浏览器“加载中”那一刻的页面。数据要么藏在页面后面的接口里（第 7 课的正题），要么只能让真浏览器替你跑（本节往下的内容）。</p>",
+      "src": [
+       {
+        "t": "MDN：浏览器的工作原理",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/Performance/How_browsers_work",
+        "q": "Once the browser receives the first chunk of data, it can begin parsing the information received. Parsing is the step the browser takes to turn the data it receives over the network into the DOM and CSSOM , which is used by the renderer to paint a page to the screen."
+       },
+       {
+        "t": "MDN：浏览器的工作原理",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/Performance/How_browsers_work",
+        "q": "The DOM is the browser's internal representation of the markup. The DOM is also exposed and can be manipulated through various JavaScript APIs."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q611",
+      "kind": "choice",
+      "ref": "s61",
+      "prompt": "requests 拉回来的 HTML 为什么可能没有页面显示的数据？",
+      "explain": "见 6.1：JS 造的 DOM，浏览器跑完才有。",
+      "options": [
+       {
+        "t": "页面内容可以是 JS 在浏览器里现场造出来的，HTML 源文件里没有",
+        "ok": true
+       },
+       {
+        "t": "网页加密了，requests 解不开",
+        "ok": false
+       },
+       {
+        "t": "requests 会自动删掉一部分 HTML",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q612",
+      "kind": "blank",
+      "ref": "s61",
+      "prompt": "浏览器把网络数据变成 DOM 和 CSSOM 的那一步叫____。",
+      "explain": "见 6.1：MDN 原话，Parsing is the step...",
+      "accept": [
+       "解析"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q613",
+      "kind": "blank",
+      "ref": "s61",
+      "prompt": "DOM 是浏览器对标记的内部表示，可以被各种 JavaScript____操纵。",
+      "explain": "见 6.1：MDN 原话第二句。",
+      "accept": [
+       "API"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s62",
+    "heading": "6.2 先判断：页面是静态还是动态",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>别上来就上重型工具。判断办法一步（整理者提示）：在浏览器里打开目标页，右键“查看网页源代码”，Ctrl+F 搜你要的那段数据。搜得到，页面是静态的，第 3、4 课的办法就能爬；搜不到但页面上有，数据是 JS 后来取的，先去 Network 面板找它的接口（第 7 课），找不到接口才考虑渲染方案。</p><p>顺一个信号：页面源代码里有一个几乎为空的容器（<code>&lt;div id=\"app\"&gt;&lt;/div&gt;</code> 之类）加一大坨 script 标签，多半是前端框架渲染的页面。这在现代网站里是常态，不是什么玄学。</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q621",
+      "kind": "choice",
+      "ref": "s62",
+      "prompt": "判断页面是静态还是动态的正确顺序是什么？",
+      "explain": "见 6.2：整理者提示的判断顺序，渲染是最后一步。",
+      "options": [
+       {
+        "t": "直接上真浏览器渲染，最稳不会错",
+        "ok": false
+       },
+       {
+        "t": "看网站名气：大网站都动态，小网站都静态",
+        "ok": false
+       },
+       {
+        "t": "先查源代码搜数据：搜得到走 requests，搜不到先找接口，最后才考虑渲染",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q622",
+      "kind": "blank",
+      "ref": "s62",
+      "prompt": "源代码里一个几乎为空的容器加一大坨 script 标签，多半是前端____渲染的页面。",
+      "explain": "见 6.2：这是前端框架页面的典型信号。",
+      "accept": [
+       "框架"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q623",
+      "kind": "qa",
+      "ref": "s62",
+      "prompt": "朋友用 requests 爬一个商品页，拿到的东西里没有价格，页面上明明有。你给他一个排查顺序。",
+      "explain": "见 6.2：排查顺序。",
+      "answer": "第一步，浏览器查看网页源代码搜价格：搜得到说明数据在 HTML 里，是他的解析写得不对。搜不到，第二步开 Network 面板找价格所在的接口请求，直接请求那个接口（第 7 课）。第三步，接口也找不到（比如数据混在加密 JS 里），才上真浏览器渲染。",
+      "points": [
+       "先查源代码",
+       "再查 Network 面板找接口",
+       "最后才考虑渲染方案"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s63",
+    "heading": "6.3 渲染方案：让真浏览器替你干活",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>需要跑 JS 时，用浏览器自动化工具：程序驱动一个真浏览器（可能没有界面），等页面渲染完再把 DOM 交给你解析。两个主流选择：Playwright 官网自述——它能用一套 API 驱动 Chromium、Firefox、WebKit，用于测试、脚本和 AI 代理工作流，支持 Python；Selenium 官网自述——用官方 W3C WebDriver 标准写脚本，开箱即用，自动下载驱动浏览器的组件，Python 也是一等公民。两家的定位都是自动化测试工具，爬虫是它最常见的“副作用”用途。</p><p>代价要清楚（整理者提示）：启动浏览器慢（秒级 vs requests 的毫秒级）、吃内存、更多被网站盯防的信号（攻防篇第 11 课讲）。所以顺序永远是：requests 够用就 requests，真浏览器是最后一张牌。</p>",
+      "src": [
+       {
+        "t": "Playwright 官网",
+        "u": "https://playwright.dev/",
+        "q": "Playwright enables reliable web automation for testing, scripting, and AI agents. One API to drive Chromium, Firefox, and WebKit — in your tests, your scripts, and your agent workflows."
+       },
+       {
+        "t": "Selenium 官网",
+        "u": "https://www.selenium.dev/",
+        "q": "Write your scripts in Java, Python, C#, Ruby, JavaScript or Kotlin using the official W3C WebDriver standard . Get started Using AI agents Works out of the box: Selenium downloads what it needs to talk to your browser, so there is"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q631",
+      "kind": "blank",
+      "ref": "s63",
+      "prompt": "程序驱动真浏览器、等页面渲染完再拿 DOM 的方案，叫____方案。",
+      "explain": "见 6.3：渲染方案让真浏览器替你干活。",
+      "accept": [
+       "渲染",
+       "浏览器自动化"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q632",
+      "kind": "choice",
+      "ref": "s63",
+      "prompt": "Playwright 和 Selenium 的共同点是什么？",
+      "explain": "见 6.3：两家都是浏览器自动化，Python 都支持。",
+      "options": [
+       {
+        "t": "都是纯 HTTP 库，不依赖浏览器",
+        "ok": false
+       },
+       {
+        "t": "都能用 Python 驱动真浏览器做自动化，都主要定位为测试工具",
+        "ok": true
+       },
+       {
+        "t": "只能操作 Chrome，别的浏览器不行",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q633",
+      "kind": "blank",
+      "ref": "s63",
+      "prompt": "渲染方案的顺序永远是：requests 够用就 requests，真浏览器是____一张牌。",
+      "explain": "见 6.3：requests 够用就别上真浏览器。",
+      "accept": [
+       "最后"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s64",
+    "heading": "6.4 动手：Playwright 十行",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>装好 Playwright（<code>pip install playwright</code> 然后 <code>playwright install chromium</code>，整理者提示：第二步会下载一个 Chromium，几百 MB，第一次别惊讶），跑这一段：</p><pre><code>from playwright.sync_api import sync_playwright\n\nwith sync_playwright() as p:\n    b = p.chromium.launch()\n    page = b.new_page()\n    page.goto('https://quotes.toscrape.com/js/')\n    print(page.locator('.quote .text').first.inner_text())\n    b.close()</code></pre><p>quotes.toscrape.com/js/ 这个页面是 JS 渲染的：用 requests 拉源代码搜不到名言文字，Playwright 打开就能拿到。这一课你只需要体验“真浏览器拿得到、requests 拿不到”这个差别；API 的细节（等待、点击、翻页）到写真实爬虫时再回来查。</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q641",
+      "kind": "choice",
+      "ref": "s64",
+      "prompt": "安装 Playwright 之后还要跑 <code>playwright install chromium</code>，这一步是干什么的？",
+      "explain": "见 6.4：整理者提示，第二步下载 Chromium。",
+      "options": [
+       {
+        "t": "编译 Playwright 的 C 源码",
+        "ok": false
+       },
+       {
+        "t": "注册一个 Playwright 账号",
+        "ok": false
+       },
+       {
+        "t": "下载一个 Chromium 浏览器，几百 MB，给程序驱动用",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q642",
+      "kind": "blank",
+      "ref": "s64",
+      "prompt": "Playwright 拿元素文字的写法：<code>page.locator('.quote .text').first.inner_____()</code>。",
+      "explain": "见 6.4：示例代码最后一行。",
+      "accept": [
+       "text"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q643",
+      "kind": "qa",
+      "ref": "s64",
+      "prompt": "quotes.toscrape.com/js/ 用 requests 爬不到名言，用 Playwright 能爬到。原因是什么？",
+      "explain": "见 6.4：requests 拉源码搜不到、Playwright 能拿到的实例。",
+      "answer": "这个页面的名言是 JS 渲染出来的：HTML 源文件里没有那些文字，浏览器跑完 JS 才有。requests 只拿第一步的 HTML，不做渲染；Playwright 驱动真浏览器，渲染完把 DOM 给你，所以能拿到。",
+      "points": [
+       "数据是 JS 渲染的，源码里没有",
+       "requests 不跑 JS",
+       "Playwright 驱动真浏览器渲染完再取"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l7",
+  "num": 7,
+  "title": "抓接口",
+  "sub": "数据真正住的地方：XHR 请求、JSON、POST 接口",
+  "sections": [
+   {
+    "id": "s71",
+    "heading": "7.1 页面底下还有一层",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>第 6 课说“数据是 JS 后来取的”。取自哪里？取自页面背后的<strong>接口</strong>：浏览器渲染页面时，页面里的 JS 会再发 HTTP 请求去拿数据（最常见是 JSON），拿到后才填进 DOM。MDN 对 JSON 的说明里有一句合适的话：JSON 看着像 JavaScript 对象字面量，但能独立于 JavaScript 使用，很多环境都能读写它——接口返回的 JSON 就是给程序读的数据格式。</p><p>这就是爬虫的第二条路：与其解析渲染完的 HTML，不如直接请求接口拿数据——更快、更干净、字段更全。前几课学的 HTTP、Session、请求头在这里全部原样适用，只是 URL 从网页换成了接口。</p>",
+      "src": [
+       {
+        "t": "MDN：JSON",
+        "u": "https://developer.mozilla.org/en-US/docs/Learn/JavaScript/Objects/JSON",
+        "q": "Even though it closely resembles JavaScript object literal syntax, it can be used independently from JavaScript. Many programming environments feature the ability to read (parse) and generate JSON."
+       },
+       {
+        "t": "MDN：HTTP 概述",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview",
+        "q": "Scripts executed by the browser can fetch more resources in later phases and the browser updates the Web page accordingly."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q711",
+      "kind": "blank",
+      "ref": "s71",
+      "prompt": "页面背后的 JS 再发 HTTP 请求去拿数据，那个请求指向的地址叫____。",
+      "explain": "见 7.1：接口是页面背后的数据来源。",
+      "accept": [
+       "接口"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q712",
+      "kind": "blank",
+      "ref": "s71",
+      "prompt": "接口最常返回的数据格式是____，很多编程环境都能读写它。",
+      "explain": "见 7.1：接口最常见返回 JSON。",
+      "accept": [
+       "JSON"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q713",
+      "kind": "choice",
+      "ref": "s71",
+      "prompt": "抓接口和解析 HTML 比，通常好在哪？",
+      "explain": "见 7.1：正文第二段。",
+      "options": [
+       {
+        "t": "更快、更干净、字段更全，因为拿到的是程序读的原始数据",
+        "ok": true
+       },
+       {
+        "t": "不用学 HTTP 了，更简单",
+        "ok": false
+       },
+       {
+        "t": "不会被网站发现，一定更安全",
+        "ok": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s72",
+    "heading": "7.2 找接口：Network 面板",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>找接口用浏览器开发者工具的 <strong>Network</strong> 面板（Chrome/Edge 按 F12，Firefox 叫 Network Monitor）：打开面板，刷新页面，就能看到这个页面发的所有请求，一条一条列着类型、地址、状态码。XHR/Fetch 那一栏就是页面背后取数据的请求——XHR 的 MDN 页面说明了它和 Fetch 是浏览器里发这类请求的两代 API，XMLHttpRequest 名字里带 XML 只是因为它出生那年主流数据格式还是 XML。</p><p>操作顺序（整理者提示）：按类型筛出 XHR/Fetch → 逐条看 Response 预览，找到含目标数据的那条 → 右键 Copy as cURL（或看 Headers 抄下 URL、方法、参数），拿回 Python 里复现。注意有的接口带时间戳或签名参数，直接抄 URL 会过期或对不上——那些参数是怎么来的，是第 13 课的事。</p>",
+      "src": [
+       {
+        "t": "MDN：使用 XMLHttpRequest",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest_API/Using_XMLHttpRequest",
+        "q": "The constructor XMLHttpRequest isn't limited to only XML documents. It starts with \"XML\" because when it was created the main format that was originally used for asynchronous data exchange was XML."
+       },
+       {
+        "t": "MDN：Fetch API",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API",
+        "q": "See also  Using Fetch  Service Worker API  HTTP access control (CORS)"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q721",
+      "kind": "blank",
+      "ref": "s72",
+      "prompt": "浏览器开发者工具里，按类型筛出页面背后取数据请求的那一栏叫____（写英文）。",
+      "explain": "见 7.2：XHR/Fetch 栏是页面背后取数据的请求。",
+      "accept": [
+       "XHR",
+       "Fetch",
+       "XHR/Fetch"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q722",
+      "kind": "choice",
+      "ref": "s72",
+      "prompt": "XMLHttpRequest 名字里带 XML，是因为什么？",
+      "explain": "见 7.2：MDN 原话，名字来自历史，它不限 XML。",
+      "options": [
+       {
+        "t": "它出生那年主流的异步数据格式是 XML，它其实不限于 XML 文档",
+        "ok": true
+       },
+       {
+        "t": "它只能处理 XML，别的格式不行",
+        "ok": false
+       },
+       {
+        "t": "XML 是它的发明公司名",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q723",
+      "kind": "qa",
+      "ref": "s72",
+      "prompt": "说出用 Network 面板找接口的三步操作。",
+      "explain": "见 7.2：整理者提示的操作顺序。",
+      "answer": "第一步打开面板刷新页面，看全部请求；第二步按 XHR/Fetch 类型筛选，逐条看 Response 预览找到含目标数据的那条；第三步抄下那条请求的 URL、方法和参数（或 Copy as cURL），回 Python 里复现。注意带签名或时间戳的参数可能要特殊处理。",
+      "points": [
+       "打开面板刷新看请求",
+       "按 XHR/Fetch 筛、看 Response 找目标",
+       "抄 URL/方法/参数回 Python 复现"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s73",
+    "heading": "7.3 复现接口：GET、参数与头",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>拿到接口地址，先用浏览器地址栏或 <code>r = requests.get(url); print(r.json())</code> 试一发。三种常见情况：一，直接通——恭喜，print 出来就是一坨结构化数据，用第 4 课学的键路径取字段。二，缺参数——接口在 query 里要 page、size 之类的参数，Network 面板的请求详情里抄下来，用 <code>params={}</code> 传。三，缺请求头——返回 403 或空，最常见是缺 Referer（MDN：Referer 头让服务器识别请求从哪个页面来）或 Origin，或者缺登录 Cookie——把 Network 面板里那条请求的请求头对照着补齐。</p><p>有一个要尊重的东西：CORS。MDN 的定义：CORS 是一种基于 HTTP 头的机制，让服务器声明哪些来源（域名、协议、端口）可以让浏览器加载它的资源；浏览器发“预检”请求来确认。它是<strong>浏览器</strong>遵守的规矩，requests 这类程序不受它约束——但反过来，如果你的接口请求缺头缺 Cookie，服务器自己也会拒绝你。别把这两件事混为一谈。</p>",
+      "src": [
+       {
+        "t": "MDN：CORS",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS",
+        "q": "Cross-Origin Resource Sharing ( CORS ) is an HTTP -header based mechanism that allows a server to indicate any origins (domain, scheme, or port) other than its own from which a browser should permit loading resources."
+       },
+       {
+        "t": "MDN：Referer",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referer",
+        "q": "The Referer header allows a server to identify referring pages that people are visiting from or where requested resources are being used."
+       },
+       {
+        "t": "requests 文档：快速上手",
+        "u": "https://requests.readthedocs.io/en/latest/user/quickstart/",
+        "q": "There’s also a builtin JSON decoder, in case you’re dealing with JSON data:"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q731",
+      "kind": "choice",
+      "ref": "s73",
+      "prompt": "接口请求返回 403 或空，最常见的三类原因是什么？",
+      "explain": "见 7.3：正文第一段的三种情况。",
+      "options": [
+       {
+        "t": "接口一定坏了，等它修",
+        "ok": false
+       },
+       {
+        "t": "Python 版本太低，升级就好",
+        "ok": false
+       },
+       {
+        "t": "缺参数、缺请求头（Referer/Origin）、缺登录 Cookie",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q732",
+      "kind": "blank",
+      "ref": "s73",
+      "prompt": "____是一种基于 HTTP 头的机制，让服务器声明哪些来源可以让浏览器加载它的资源；它约束的是浏览器。",
+      "explain": "见 7.3：MDN 的 CORS 定义。",
+      "accept": [
+       "CORS"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q733",
+      "kind": "blank",
+      "ref": "s73",
+      "prompt": "让服务器识别请求从哪个页面来的请求头是____（写英文）。",
+      "explain": "见 7.3：MDN 的 Referer 定义。",
+      "accept": [
+       "Referer"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s74",
+    "heading": "7.4 动手：POST 接口与一条完整的链",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>不少接口要用 POST 交参数。httpbin 的 <code>/post</code> 会把你 POST 过去的东西原样回显（它是几个“回显你请求正文”的端点之一）。跑这一段：</p><pre><code>import requests\nr = requests.post('https://httpbin.org/post',\n                  json={'page': 1, 'size': 20})\nd = r.json()\nprint(d['json'])  # 你发的 JSON 被原样返回</code></pre><p>把三课连起来，就是一条完整的链：Network 面板找到接口（7.2）→ 用 Session 复现，带上该带的头和 Cookie（7.3、第 5 课）→ 拿到 JSON 按键取数、存文件（第 4 课）。进阶篇到此收工。下面六课是攻防篇：网站开始主动出题，看你的请求像不像程序。</p><p>一句丑话说在前面（整理者提示）：接口是网站明着给页面用的，但“抓接口”这件事本身没有授权，频率照样要控制，robots 和网站条款照样要遵守——工程篇第 16 课专门讲边界。</p>",
+      "src": [
+       {
+        "t": "httpbin.org",
+        "u": "https://httpbin.org/",
+        "q": "On httpbin.org, each client IP can make about 17 requests per second, and 2 per second to the body-echo endpoints ( /post , /put , /patch , /delete , /anything and the others that send your request body back)."
+       },
+       {
+        "t": "requests 文档：快速上手",
+        "u": "https://requests.readthedocs.io/en/latest/user/quickstart/",
+        "q": "Requests will handle the decoding for you."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q741",
+      "kind": "blank",
+      "ref": "s74",
+      "prompt": "POST 一个 JSON 给接口，用 <code>requests.post(url, ____={...})</code>，requests 会替你设好类型头。",
+      "explain": "见 7.4：json= 参数自动设头并序列化。",
+      "accept": [
+       "json"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q742",
+      "kind": "choice",
+      "ref": "s74",
+      "prompt": "抓接口这件事本身，要不要守 robots、控频率？",
+      "explain": "见 7.4：正文最后一段。",
+      "options": [
+       {
+        "t": "要，接口没有授权，频率和条款照样约束你",
+        "ok": true
+       },
+       {
+        "t": "不用，接口是网站自己公开的",
+        "ok": false
+       },
+       {
+        "t": "只在大网站上需要，小站随意",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q743",
+      "kind": "qa",
+      "ref": "s74",
+      "prompt": "把“一条完整的链”用你自己的话串一遍：从打开页面到存下数据。",
+      "explain": "见 7.4：正文第二段把三步连成一条链。",
+      "answer": "先在浏览器打开目标页，Network 面板按 XHR/Fetch 筛，找到返回目标数据的接口请求；然后用 Session 复现这条请求，带上必要的头（Referer/Origin）和登录 Cookie；拿到 JSON 后按键取需要的字段，存成 JSON 或 JSON Lines 文件。全过程的频率自己控制，别给对方添麻烦。",
+      "points": [
+       "Network 面板找接口",
+       "Session 带头带 Cookie 复现",
+       "JSON 取数存文件",
+       "频率自控"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l8",
+  "num": 8,
+  "title": "限速与退避",
+  "sub": "发多快会出事：429、阈值、节律与自动调速",
+  "sections": [
+   {
+    "id": "s81",
+    "heading": "8.1 限速：网站的第一道筛子",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>网站数每个地址在一段时间里发了多少次请求，超过就挡一阵。nginx 文档对这条功能的描述是“按定义的键限制请求处理速率”；挡你时返回的状态码是 429，MDN 说得直白：这套让客户端放慢请求速率的机制通常就叫限速（rate limiting），响应里可能带一个 Retry-After 头，告诉你过多久再发。这是最便宜的一招，几乎人人都有。</p><p>按什么数？Cloudflare 的限流规则（厂商说法）列了它的计数维度：请求头、Cookie、ASN（自治系统号，可以理解成“哪家运营商”）、国家、路径、JA3/JA4 指纹——不只是 IP。所以第 5 课“换 IP 就没事”的想法在这里第一次失效：它按 Cookie 或指纹数的时候，换 IP 没用。</p>",
+      "src": [
+       {
+        "t": "nginx 文档：limit_req",
+        "u": "http://nginx.org/en/docs/http/ngx_http_limit_req_module.html",
+        "q": "to limit the request processing rate per a defined key"
+       },
+       {
+        "t": "MDN：429",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429",
+        "q": "This mechanism of asking the client to slow down the rate of requests is commonly called \" rate limiting \". A Retry-After header may be included to this response to indicate how long a client should wait before making the request again."
+       },
+       {
+        "t": "Cloudflare 文档：Rate limiting rules（厂商说法）",
+        "u": "https://developers.cloudflare.com/waf/rate-limiting-rules/",
+        "q": "Headers, Cookie, ASN, Country, Path, JA3/JA4 Fingerprint"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q811",
+      "kind": "blank",
+      "ref": "s81",
+      "prompt": "超过限速被挡时返回的状态码是____，响应里可能带 Retry-After 头。",
+      "explain": "见 8.1：MDN 对 429 的说明。",
+      "accept": [
+       "429"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q812",
+      "kind": "blank",
+      "ref": "s81",
+      "prompt": "让客户端放慢请求速率的机制通常叫____（英文）。",
+      "explain": "见 8.1：MDN 原话。",
+      "accept": [
+       "rate limiting"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q813",
+      "kind": "choice",
+      "ref": "s81",
+      "prompt": "Cloudflare 的限流可以按哪些维度计数（厂商说法）？",
+      "explain": "见 8.1：Rate limiting rules 文档列出的维度。",
+      "options": [
+       {
+        "t": "请求头、Cookie、ASN、国家、路径、JA3/JA4 指纹——不只是 IP",
+        "ok": true
+       },
+       {
+        "t": "只按 IP 计数，别的都不行",
+        "ok": false
+       },
+       {
+        "t": "只按路径计数",
+        "ok": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s82",
+    "heading": "8.2 退避与节律",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>收到 429 怎么办？照它的节奏来：Retry-After 让等多久就等多久，这叫<strong>退避</strong>（backoff）。没给 Retry-After 就自己指数式地加长等待（1 秒、2 秒、4 秒……），这是整理者提示的通用工程做法，不是哪份文档的原话。Scrapy 把随机延时做成了默认行为，文档原话：随机化延迟能让请求间隔不那么整齐，爬取模式更自然。</p><p>再进一步是<strong>自动调速</strong>：Scrapy 的 AutoThrottle 扩展会根据自身服务器和目标网站的负载自动调节爬速，文档的设计目标里写着“对站点更友好，而不是默认零延时”。它的含义是：好爬虫不是恒速机器，是看着对方脸色调速度的程序。</p>",
+      "src": [
+       {
+        "t": "Scrapy 文档：Settings",
+        "u": "https://docs.scrapy.org/en/latest/topics/settings.html",
+        "q": "Randomizing delays makes the time between requests less uniform, resulting in a more natural crawling pattern."
+       },
+       {
+        "t": "Scrapy 文档：AutoThrottle",
+        "u": "https://docs.scrapy.org/en/latest/topics/autothrottle.html",
+        "q": "This is an extension for automatically throttling crawling speed based on load of both the Scrapy server and the website you are crawling."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q821",
+      "kind": "blank",
+      "ref": "s82",
+      "prompt": "收到 429 就看它让等多久、照做，这个做法叫____。",
+      "explain": "见 8.2：照 Retry-After 的节奏等，叫退避。",
+      "accept": [
+       "退避",
+       "backoff"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q822",
+      "kind": "choice",
+      "ref": "s82",
+      "prompt": "为什么请求间隔要“不那么整齐”？",
+      "explain": "见 8.2：Scrapy 把随机延时做成默认行为的原因。",
+      "options": [
+       {
+        "t": "这是为了绕过 429 的检查逻辑",
+        "ok": false
+       },
+       {
+        "t": "Scrapy 文档：随机化延迟能让爬取模式更自然",
+        "ok": true
+       },
+       {
+        "t": "整齐的间隔传输效率更高",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q823",
+      "kind": "blank",
+      "ref": "s82",
+      "prompt": "Scrapy 的____扩展会按双方负载自动调节爬速，设计目标是“对站点更友好”。",
+      "explain": "见 8.2：AutoThrottle 扩展。",
+      "accept": [
+       "AutoThrottle"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s83",
+    "heading": "8.3 摊薄：把请求分给很多身份",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>限速按“每个身份”计数，所以另一条路是把请求摊薄：让每个身份都不快。腾讯云上一篇讲 Cookies 池的文章原话：请求一旦频繁，访问就容易被限制或者 IP 直接被封——它的解法是养一大批账号 Cookie 轮流用。同理，代理池把请求摊到很多出口 IP 上（第 9 课细讲）。</p><p>Scrapy 的通用实践文档给了另一面的提醒：网站区分普通访客和爬虫看的是流量的样子——带什么头、到达得多快、同一处来了多少请求。显眼的流量即使爬取本身受欢迎也可能被挡。所以摊薄不是万能解：同一批头、同一种指纹、同一个节奏，摊到再多 IP 上还是“一伙的”。这些信号怎么被看穿，是第 9、10 课的事。</p>",
+      "src": [
+       {
+        "t": "腾讯云开发者社区：Cookies 池",
+        "u": "https://cloud.tencent.com/developer/article/1151808",
+        "q": "请求一旦频繁，访问就容易被限制或者IP直接被封"
+       },
+       {
+        "t": "Scrapy 文档：通用实践",
+        "u": "https://docs.scrapy.org/en/latest/topics/practices.html",
+        "q": "Websites tell regular visitors and crawlers apart by how their traffic looks: the headers it carries, how fast it arrives, how many requests come from the same place. Traffic that stands out can be blocked even when the crawling itself would be welcome."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q831",
+      "kind": "blank",
+      "ref": "s83",
+      "prompt": "把请求摊到很多账号 Cookie 或很多出口 IP 上，让每个身份都不快，这个思路叫____。",
+      "explain": "见 8.3：摊薄让每个身份都不触发限速。",
+      "accept": [
+       "摊薄"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q832",
+      "kind": "choice",
+      "ref": "s83",
+      "prompt": "摊薄了请求就安全了吗？",
+      "explain": "见 8.3：Scrapy 通用实践说的“流量的样子”。",
+      "options": [
+       {
+        "t": "是，只要 IP 够多就查不出来",
+        "ok": false
+       },
+       {
+        "t": "是，Scrapy 默认就保证了安全",
+        "ok": false
+       },
+       {
+        "t": "不一定：同一批头、同一种指纹、同一个节奏，摊到再多 IP 还是“一伙的”",
+        "ok": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s84",
+    "heading": "8.4 动手：给爬虫装上节律",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>把退避写进你的爬虫只需十几行。核心是一个循环：请求 → 看 429 → 等 → 重试：</p><pre><code>import requests, time, random\n\ndef get_with_backoff(url, session=None, max_retry=5):\n    getter = (session or requests).get\n    wait = 1\n    for _ in range(max_retry):\n        r = getter(url)\n        if r.status_code == 200:\n            return r\n        if r.status_code == 429:\n            ra = r.headers.get('Retry-After')\n            t = int(ra) if ra and ra.isdigit() else wait\n            time.sleep(t + random.uniform(0, 1))  # 随机抖一下\n            wait *= 2\n        else:\n            r.raise_for_status()\n    raise RuntimeError('退避次数用完')\n\nr = get_with_backoff('https://httpbin.org/get')\nprint(r.status_code)  # 200</code></pre><p>试着把它打到 <code>httpbin.org/status/429</code> 上（httpbin 会一直回 429），观察等待时间 1→2→4→8 地翻倍——这就是指数退避。真实网站不会永远 429，第 7 课抓接口的代码加上这层皮，就是能上正经项目的抓取函数（整理者提示：本节代码和判断都是我写的示例）。</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q841",
+      "kind": "blank",
+      "ref": "s84",
+      "prompt": "没有 Retry-After 时自己把等待时间每次翻倍，这个做法叫____退避。",
+      "explain": "见 8.4：1→2→4→8 翻倍，指数式。",
+      "accept": [
+       "指数"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q842",
+      "kind": "choice",
+      "ref": "s84",
+      "prompt": "<code>time.sleep(t + random.uniform(0, 1))</code> 里的 <code>random.uniform(0, 1)</code> 是干什么的？",
+      "explain": "见 8.4：对应 8.2 说的“间隔不那么整齐”。",
+      "options": [
+       {
+        "t": "加一点随机抖动，让等待间隔不那么整齐",
+        "ok": true
+       },
+       {
+        "t": "把秒换算成毫秒",
+        "ok": false
+       },
+       {
+        "t": "让 sleep 更精确",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q843",
+      "kind": "qa",
+      "ref": "s84",
+      "prompt": "把本节的 get_with_backoff 打到 httpbin 的 /status/429 上会发生什么？为什么？",
+      "explain": "见 8.4：正文说明。",
+      "answer": "httpbin 会一直回 429，于是函数按指数退避等待 1→2→4→8 秒并不断重试，直到 max_retry 次用完抛 RuntimeError。它演示了退避的全部行为：等对方说的时间（这里没有 Retry-After 就自己翻倍）、加随机抖动、有上限地放弃。",
+      "points": [
+       "一直 429 → 指数退避重试",
+       "等待 1→2→4→8 翻倍",
+       "次数用完抛异常"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l9",
+  "num": 9,
+  "title": "请求头与 IP 信誉",
+  "sub": "你是谁写的程序：UA 交叉验证、机房段与住宅段",
+  "sections": [
+   {
+    "id": "s91",
+    "heading": "9.1 UA：自报家门与它的软弱",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>第 2 课见过 UA：MDN 定义它是让服务器和网络 peers 识别“应用、操作系统、厂商、版本”的特征串。爬虫库不改设置就自报家门：requests 的源码里默认 UA 函数就写着 python-requests，Scrapy 文档给的默认值是 \"Scrapy/VERSION (+https://scrapy.org)\"。所以补齐请求头、把 UA 改成浏览器样子是爬虫的基本功——但也因为人人会改，它成了最弱的信号。</p><p>反爬这边的反制是不单看 UA 写了什么，而是拿它和别的信号交叉验证：你说自己是 Chrome，底层的连接手法像不像 Chrome？（协议指纹，第 10 课。）MDN 还记录了 UA 的另一个变化：需要更多信息的站点可以用 User-Agent 客户端提示来要——浏览器正主动把 UA 精简，更多信息挪进按需索取的 client hints（客户端提示）里。</p>",
+      "src": [
+       {
+        "t": "MDN：User-Agent",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent",
+        "q": "The HTTP User-Agent request header is a characteristic string that lets servers and network peers identify the application, operating system, vendor, and/or version of the requesting user agent."
+       },
+       {
+        "t": "requests 源码：utils.py",
+        "u": "https://raw.githubusercontent.com/psf/requests/main/src/requests/utils.py",
+        "q": "def default_user_agent(name: str = \"python-requests\") -> str:"
+       },
+       {
+        "t": "Scrapy 文档：Settings",
+        "u": "https://docs.scrapy.org/en/latest/topics/settings.html",
+        "q": "Default: \"Scrapy/VERSION (+https://scrapy.org)\""
+       },
+       {
+        "t": "MDN：User-Agent",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent",
+        "q": "Servers that need more information can request it via User-Agent client hints."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q911",
+      "kind": "choice",
+      "ref": "s91",
+      "prompt": "为什么说 UA 是最弱的信号？",
+      "explain": "见 9.1：UA 改一行就变了，所以要交叉验证。",
+      "options": [
+       {
+        "t": "人人都会改：它只看你自称是谁，程序一行就能伪装",
+        "ok": true
+       },
+       {
+        "t": "UA 是加密的，不容易伪造",
+        "ok": false
+       },
+       {
+        "t": "UA 无法被修改，所以它最真实",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q912",
+      "kind": "blank",
+      "ref": "s91",
+      "prompt": "不单看 UA 写了什么，而是拿它和别的信号对比，这叫____验证。",
+      "explain": "见 9.1：交叉验证——UA 说自己是 Chrome，连接手法也要像。",
+      "accept": [
+       "交叉"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q913",
+      "kind": "blank",
+      "ref": "s91",
+      "prompt": "浏览器正主动把 UA 精简，更多信息挪进按需索取的____（英文，两个词）。",
+      "explain": "见 9.1：User-Agent client hints。",
+      "accept": [
+       "client hints"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s92",
+    "heading": "9.2 Referer 和 Origin：你从哪儿点过来的",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>除了“我是谁”，请求头还能说明“我从哪儿来”。Referer：MDN 说它包含发起这次资源请求的绝对或部分地址——你从哪个页面点过来的；Origin：它标明导致这次请求的来源（协议、主机名、端口）。正常浏览时这两个头是浏览器按规则自动带的。</p><p>对爬虫的含义（整理者提示）：直接请求一个接口或图片，Referer 是空的，而真用户总是从某个页面点过来的——这是又一对“像不像人”的差异。第 7 课复现接口时补的 Referer，就是把这个差异抹平。反过来，网站也能靠 Referer 做防盗链：不是从自家页面来的就不给图。</p>",
+      "src": [
+       {
+        "t": "MDN：Referer",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referer",
+        "q": "The HTTP Referer request header contains the absolute or partial address from which a resource has been requested."
+       },
+       {
+        "t": "MDN：Origin",
+        "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Origin",
+        "q": "The HTTP Origin request header indicates the origin ( scheme , hostname, and port) that caused the request."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q921",
+      "kind": "blank",
+      "ref": "s92",
+      "prompt": "说明“这次请求从哪个页面点过来”的请求头是____（写英文）。",
+      "explain": "见 9.2：MDN 的 Referer 定义。",
+      "accept": [
+       "Referer"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q922",
+      "kind": "blank",
+      "ref": "s92",
+      "prompt": "Origin 标明导致这次请求的来源：协议、主机名和____。",
+      "explain": "见 9.2：MDN 的 Origin 定义。",
+      "accept": [
+       "端口"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q923",
+      "kind": "qa",
+      "ref": "s92",
+      "prompt": "爬虫直接请求图片地址被拒，真用户在页面上看却正常。最可能缺了什么？怎么补？",
+      "explain": "见 9.2：正文与第 7 课的复现方法。",
+      "answer": "最可能缺 Referer：真用户的图片请求是从页面发起的，头里有页面地址；爬虫直接请求头里是空的。补法是照浏览器 Network 面板里那条图片请求，把 Referer（有时还有 Origin）原样带上。",
+      "points": [
+       "缺 Referer（从页面来的标记）",
+       "照 Network 面板补上"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s93",
+    "heading": "9.3 IP 信誉：出身与地址段",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>IP 这一维看的不是你发得多快（那是限速），而是地址的“出身”。机房（数据中心，一大批服务器所在的网络）和家宽（家庭宽带）分到的地址段本来就不一样，有企业专门收集各大机房与家宽的地址段供人查询；部分网站以此做风控依据：允许家宽 IP 段进入，禁止机房 IP 段，或对机房段提高风险指标。</p><p>爬虫这边的三条路（由便宜到贵，整理者提示）：机房代理——便宜、快、量大，但一眼被认出来；住宅代理（家宽）——“真人感”强，价格高；代理池——不分种类攒一大把随取随用。开源代理池项目 proxy_pool 自己的说明写着：免费来源质量有限，直接运行拿到的代理质量可能不理想。别把家宽 IP 想得太神，有位作者原话：不要把它看得太高大上，从技术角度来讲也就这样而已。</p>",
+      "src": [
+       {
+        "t": "枫林灯语：代理 IP",
+        "u": "https://blog.mfwt.top/index.php/archives/1075",
+        "q": "就有企业收集各大机房与各大家宽的IP地址段，供人查询。"
+       },
+       {
+        "t": "枫林灯语：代理 IP",
+        "u": "https://blog.mfwt.top/index.php/archives/1075",
+        "q": "部分网站就会以此为风控依据，允许家宽IP段进入，但禁止机房IP段，或者对机房IP段提高风险指标。"
+       },
+       {
+        "t": "proxy_pool 项目说明",
+        "u": "https://github.com/jhao104/proxy_pool",
+        "q": "项目默认包含几个免费的代理获取源，但是免费的毕竟质量有限，所以如果直接运行可能拿到的代理质量不理想。"
+       },
+       {
+        "t": "枫林灯语：代理 IP",
+        "u": "https://blog.mfwt.top/index.php/archives/1075",
+        "q": "不要把家宽IP看得太高大上，或者认为他是什么天机不可泄露的技术，其实从本质上来讲，技术角度来看，也就这样而已。"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q931",
+      "kind": "choice",
+      "ref": "s93",
+      "prompt": "网站对机房段和家宽段的典型处理是什么？",
+      "explain": "见 9.3：地址段出身决定待遇。",
+      "options": [
+       {
+        "t": "两者一视同仁，不作区分",
+        "ok": false
+       },
+       {
+        "t": "放行家宽段，拦机房段，或给机房段提高风险指标",
+        "ok": true
+       },
+       {
+        "t": "相反：放行机房段，拦家宽段",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q932",
+      "kind": "blank",
+      "ref": "s93",
+      "prompt": "把请求摊到很多出口上随取随用、失效的剔掉，这种设施叫代理____。",
+      "explain": "见 9.3：代理池。",
+      "accept": [
+       "池"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q933",
+      "kind": "blank",
+      "ref": "s93",
+      "prompt": "proxy_pool 项目自己说明：免费来源质量____，直接运行拿到的代理质量可能不理想。",
+      "explain": "见 9.3：开源项目原话。",
+      "accept": [
+       "有限"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s94",
+    "heading": "9.4 住宅代理也会被专门盯着",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>“换住宅 IP 就查不出来”这句到 2026 年已经站不住。Cloudflare 的文档（厂商说法）写明：它观察来自住宅代理网络及类似商业代理的流量，命中就把 bot 分压到 29。它的 bot 分是 1 到 99：1 表示很确定是自动化，99 表示很确定是真人；1 到 29 这段大概率是自动化，30 到 99 大概率是真人。也就是说住宅代理不是绕过检查，是从“可能真人”掉进“可能自动化”那一档。</p><p>评分背后不止一个引擎（各自独立的一套检测办法）：Cloudflare 的文档（厂商说法）说简单的机器人靠已知特征的模式匹配就能抓，复杂的要靠机器学习和行为分析——IP 只是其中一项。攻防的落点是：别指望单一招式（换 IP、换 UA）过关，每一关都只是评分里的一个信号。下一课讲最专业的那个信号：协议指纹。</p>",
+      "src": [
+       {
+        "t": "Cloudflare 文档：Additional detections（厂商说法）",
+        "u": "https://developers.cloudflare.com/bots/additional-configurations/detection-ids/additional-detections/",
+        "q": "Observes traffic from residential proxy networks and similar commercial proxies."
+       },
+       {
+        "t": "Cloudflare 文档：Additional detections（厂商说法）",
+        "u": "https://developers.cloudflare.com/bots/additional-configurations/detection-ids/additional-detections/",
+        "q": "Bot Management sets the bot score to 29"
+       },
+       {
+        "t": "Cloudflare 文档：Bot scores（厂商说法）",
+        "u": "https://developers.cloudflare.com/bots/concepts/bot-score/",
+        "q": "For example, a score of 1 means Cloudflare is quite certain the request was automated, while a score of 99 means Cloudflare is quite certain the request came from a human."
+       },
+       {
+        "t": "Cloudflare 文档：Bot scores（厂商说法）",
+        "u": "https://developers.cloudflare.com/bots/concepts/bot-score/",
+        "q": "in which 1 to 29 is likely automated and 30 to 99 is likely human"
+       },
+       {
+        "t": "Cloudflare 文档：Bot detection engines（厂商说法）",
+        "u": "https://developers.cloudflare.com/bots/concepts/bot-detection-engines/",
+        "q": "Simple bots can be caught by pattern matching against known signatures, while sophisticated bots require machine learning and behavioral analysis."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q941",
+      "kind": "blank",
+      "ref": "s94",
+      "prompt": "Cloudflare 识别出住宅代理流量后，把 bot 分压到____。",
+      "explain": "见 9.4：Additional detections 文档（厂商说法）。",
+      "accept": [
+       "29"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q942",
+      "kind": "blank",
+      "ref": "s94",
+      "prompt": "bot 分 1 到 29 大概率是____，30 到 99 大概率是真人。",
+      "explain": "见 9.4：Bot scores 文档的分界（厂商说法）。",
+      "accept": [
+       "自动化"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q943",
+      "kind": "choice",
+      "ref": "s94",
+      "prompt": "“换个住宅 IP 就查不出来”错在哪？",
+      "explain": "见 9.4：Additional detections（厂商说法）与评分机制。",
+      "options": [
+       {
+        "t": "没有错，住宅 IP 确实查不出来",
+        "ok": false
+       },
+       {
+        "t": "住宅代理太贵所以不算数",
+        "ok": false
+       },
+       {
+        "t": "商业住宅代理本身就是被专门识别的对象，IP 只是评分里的一项",
+        "ok": true
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l10",
+  "num": 10,
+  "title": "协议指纹",
+  "sub": "握手露馅：JA3/JA4，UA 改了也藏不住",
+  "sections": [
+   {
+    "id": "s101",
+    "heading": "10.1 握手与指纹",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>程序和服务器建立加密连接（TLS）时要先“握个手”：互相同意用的算法、参数。握手的细节因软件而异——浏览器的 ClientHello 和 Python 的 requests 长得不一样，这就是<strong>协议指纹</strong>。它最要命的特点是：不看你自称是谁。UA 改成 Chrome 没用，握手指纹还是 Python 的。</p><p>最有名的算法叫 JA3，项目原话：JA3 是一种创建 SSL/TLS 客户端指纹的方法，在任何平台上都容易产出，也容易共享做威胁情报。Cloudflare 的文档（厂商说法）：每种客户端（浏览器、机器人、应用）都有独特的连接特征，所以指纹是一个跨不同目标 IP、端口、证书都稳定的标识。</p>",
+      "src": [
+       {
+        "t": "JA3 项目说明",
+        "u": "https://github.com/salesforce/ja3",
+        "q": "JA3 is a method for creating SSL/TLS client fingerprints that should be easy to produce on any platform and can be easily shared for threat intelligence."
+       },
+       {
+        "t": "Cloudflare 文档：JA3/JA4 fingerprint（厂商说法）",
+        "u": "https://developers.cloudflare.com/bots/additional-configurations/ja3-ja4-fingerprint/",
+        "q": "Each client type (browser, bot, or application) has distinct connection characteristics, so the resulting fingerprint acts as a stable identifier across different destination IPs, ports, and certificates."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1011",
+      "kind": "blank",
+      "ref": "s101",
+      "prompt": "程序和服务器建立 TLS 连接前互相同意算法参数的过程叫____。",
+      "explain": "见 10.1：握手细节因软件而异。",
+      "accept": [
+       "握手"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1012",
+      "kind": "choice",
+      "ref": "s101",
+      "prompt": "协议指纹为什么能识破“UA 改成 Chrome”的爬虫？",
+      "explain": "见 10.1：指纹不依赖自称，UA 改了也藏不住。",
+      "options": [
+       {
+        "t": "它比对你历史请求的 UA 变化",
+        "ok": false
+       },
+       {
+        "t": "它解析 UA 的内容是不是撒谎",
+        "ok": false
+       },
+       {
+        "t": "它看的是连接握手细节，不看你自称是谁",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1013",
+      "kind": "blank",
+      "ref": "s101",
+      "prompt": "最有名的 TLS 指纹算法叫____，新一代的叫 JA4。",
+      "explain": "见 10.1：JA3 与 JA4。",
+      "accept": [
+       "JA3"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s102",
+    "heading": "10.2 破法与代价",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>两条路。一，用能“装成浏览器”的请求库：curl_cffi 的文档原话——不像 httpx 或 requests 这类纯 Python HTTP 客户端，curl_cffi 能模仿浏览器的 TLS 签名或 JA3 指纹。快，但浏览器一升级它就得跟着改（整理者提示：这是一场跟随游戏）。二，干脆用真浏览器去访问（第 6 课的 Playwright）：最稳、最慢、最贵——浏览器自己握的手，指纹永远是对的。</p><p>这是“从哪来”这一关的基本取舍：快和稳二选一。选伪装库省时间但要追浏览器更新；选真浏览器省心但每次抓取都付出渲染成本。两者之间没有免费午餐，这也解释了为什么很多团队对重要站点才上浏览器，一般站点用伪装库。</p>",
+      "src": [
+       {
+        "t": "curl_cffi 文档",
+        "u": "https://curl-cffi.readthedocs.io/en/latest/",
+        "q": "Unlike other pure Python http clients like httpx or requests , curl_cffi can impersonate browsers' TLS signatures or JA3 fingerprints."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1021",
+      "kind": "choice",
+      "ref": "s102",
+      "prompt": "curl_cffi 和 requests 在指纹上的差别是什么？",
+      "explain": "见 10.2：curl_cffi 文档原话。",
+      "options": [
+       {
+        "t": "curl_cffi 能模仿浏览器的 TLS 签名/JA3 指纹，requests 不能",
+        "ok": true
+       },
+       {
+        "t": "curl_cffi 更快，仅此而已",
+        "ok": false
+       },
+       {
+        "t": "两者都会泄露 Python 指纹",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1022",
+      "kind": "blank",
+      "ref": "s102",
+      "prompt": "选伪装库要跟着浏览器更新走，选真浏览器每次都付出____成本。",
+      "explain": "见 10.2：真浏览器最稳最慢最贵。",
+      "accept": [
+       "渲染"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1023",
+      "kind": "blank",
+      "ref": "s102",
+      "prompt": "这一关的基本取舍是快和____二选一。",
+      "explain": "见 10.2：正文明确写的取舍。",
+      "accept": [
+       "稳"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s103",
+    "heading": "10.3 算法在改进：JA4 与情报化",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>防守方也在改进算法。JA4 相对 JA3 的改进（Cloudflare 文档，厂商说法）：把 ClientHello 的扩展项排序，减少现代浏览器产生的独特指纹数量，让归类更容易。指纹还在情报化：Cloudflare 的 Signals Intelligence（厂商说法）给每个指纹排名，数值高表示和其他指纹比有更多不同的客户端 IP 在用——一个指纹出现在成千上万个 IP 上，多半是一群机器人在共用同一个伪装库。</p><p>两个内行细节。一，指纹只在握手那一刻算：TLS 握手成功后连接复用，后续连接不再计算指纹（Cloudflare 文档，厂商说法），所以日志里指纹可能是空的。二，新协议有新指纹：JA4+ 项目给 Chrome 同时列了 TCP 和 QUIC 两个版本。</p>",
+      "src": [
+       {
+        "t": "Cloudflare 文档：JA3/JA4 fingerprint（厂商说法）",
+        "u": "https://developers.cloudflare.com/bots/additional-configurations/ja3-ja4-fingerprint/",
+        "q": "JA4 improves on JA3 by sorting ClientHello extensions, which reduces the number of unique fingerprints for modern browsers and makes grouping easier."
+       },
+       {
+        "t": "Cloudflare 文档：Signals Intelligence（厂商说法）",
+        "u": "https://developers.cloudflare.com/bots/additional-configurations/ja3-ja4-fingerprint/signals-intelligence/",
+        "q": "Higher values indicate a relatively higher number of distinct client IPs compared to other fingerprints."
+       },
+       {
+        "t": "Cloudflare 文档：JA3/JA4 fingerprint（厂商说法）",
+        "u": "https://developers.cloudflare.com/bots/additional-configurations/ja3-ja4-fingerprint/",
+        "q": "once the initial TLS handshake is successfully completed, subsequent connections will be streamlined. This results in no further fingerprint calculation."
+       },
+       {
+        "t": "JA4+ 项目说明",
+        "u": "https://github.com/FoxIO-LLC/ja4",
+        "q": "JA4=t13d1517h2_8daaf6152771_cb7bf5808d99 (TCP) JA4=q13d0312h3_55b375c5d22e_178839b6cec1 (QUIC)"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1031",
+      "kind": "blank",
+      "ref": "s103",
+      "prompt": "JA4 对 JA3 的改进是把 ClientHello 的____排序，让归类更容易（厂商说法）。",
+      "explain": "见 10.3：Cloudflare 文档的 JA4 改进。",
+      "accept": [
+       "扩展项"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1032",
+      "kind": "choice",
+      "ref": "s103",
+      "prompt": "一个指纹被成千上万个不同 IP 使用，Signals Intelligence 给它高分，这意味着什么？",
+      "explain": "见 10.3：数值高=更多不同 IP 在用（厂商说法）。",
+      "options": [
+       {
+        "t": "很可能是一群机器人在共用同一个伪装库",
+        "ok": true
+       },
+       {
+        "t": "这个指纹属于知名浏览器，很安全",
+        "ok": false
+       },
+       {
+        "t": "说明该指纹是最新版本",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1033",
+      "kind": "blank",
+      "ref": "s103",
+      "prompt": "TLS 握手成功后连接复用，后续连接不再计算指纹，所以____里的指纹可能是空的。",
+      "explain": "见 10.3：连接复用细节（厂商说法）。",
+      "accept": [
+       "日志"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s104",
+    "heading": "10.4 动手：亲眼看看自己的指纹",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>不用装任何东西就能看到指纹的威力：TLS 指纹在线检测页（浏览器打开 scrapedo.io 或 tls.peet.ws 这类测试站）会直接显示你浏览器或程序的 JA3/JA4。先用浏览器打开记下它的值，再用 requests 请求同一个页面对比——两个值不同，这就是 10.1 说的“握手细节因软件而异”。</p><p>然后装 curl_cffi 复现一遍：<code>pip install curl-cffi</code>，<code>from curl_cffi import requests as creq; print(creq.get('https://tls.peet.ws/api/all').json()['tls']['ja4'])</code>。你会看到它的 JA4 和浏览器的接近了——伪装生效。整段体验下来，你对“指纹”这个词就有了实感：它就是服务器眼里你的连接长相（整理者提示：测试站随时可能下线，找不到时搜索 ja4 test 换一个）。</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q1041",
+      "kind": "choice",
+      "ref": "s104",
+      "prompt": "用浏览器和用 requests 打开同一个 TLS 指纹测试站，JA4 值会怎样？",
+      "explain": "见 10.4：亲手对比的意义。",
+      "options": [
+       {
+        "t": "不同——握手细节因软件而异，这正是指纹的原理",
+        "ok": true
+       },
+       {
+        "t": "浏览器不产生 JA4，只有程序有",
+        "ok": false
+       },
+       {
+        "t": "相同，因为都是访问同一个网址",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1042",
+      "kind": "blank",
+      "ref": "s104",
+      "prompt": "curl_cffi 模仿浏览器后，它的 JA4 会和____的接近。",
+      "explain": "见 10.4：伪装生效的判据。",
+      "accept": [
+       "浏览器"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1043",
+      "kind": "qa",
+      "ref": "s104",
+      "prompt": "把“指纹是连接的长相”展开讲一遍：它什么时候算、看什么、为什么 UA 伪装救不了它。",
+      "explain": "见 10.4：把前面几节串成一句话的实感。",
+      "answer": "指纹在 TLS 握手那一刻算，看的是握手参数细节（算法、扩展项等），它不依赖你自称是谁。UA 是请求头，一行就能改；指纹来自底层加密库的实现，改它等于换一整套网络栈。所以 UA 改成 Chrome 而指纹还是 Python 的，交叉验证立刻穿帮。",
+      "points": [
+       "握手那一刻算",
+       "看握手参数，不看自称",
+       "改指纹=换网络栈实现"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l11",
+  "num": 11,
+  "title": "浏览器环境检测",
+  "sub": "跑代码的是真浏览器吗：JS 挑战、无头特征、指纹画像",
+  "sections": [
+   {
+    "id": "s111",
+    "heading": "11.1 JS 挑战：先考试再放行",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>这一关网站不再看请求像什么，而是直接考浏览器：往页面里注入一段 JS，看你的环境能不能正常执行并回传结果。Cloudflare 的检测脚本有 15 分钟有效期，到期前重新注入（厂商说法）。它的挑战页（厂商说法）会扣住请求、评估浏览器环境里的自动化信号、发一道挑战题，通过了才放你去目的地。</p><p>对爬虫的含义：requests 这类纯 HTTP 客户端根本不执行 JS，连考试资格都没有；Playwright 驱动的真浏览器能执行，但自动化痕迹（下一节）可能让它不及格。这解释了第 6 课的一个现象：有些站 Playwright 能开、requests 拿不到，就是 JS 挑战在挡。</p>",
+      "src": [
+       {
+        "t": "Cloudflare 文档：JavaScript Detections（厂商说法）",
+        "u": "https://developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections/",
+        "q": "JavaScript Detections has a lifespan of 15 minutes. However, the code is injected again before the session expires."
+       },
+       {
+        "t": "Cloudflare 文档：Interstitial Challenge Pages（厂商说法）",
+        "u": "https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/",
+        "q": "The Challenge Page intercepts the visitor from getting to the destination URL by holding the request and evaluating the browser environment for automated signals, and serving a challenge."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1111",
+      "kind": "blank",
+      "ref": "s111",
+      "prompt": "网站往页面里注入 JS、看你的环境能不能正常执行并回传结果，这种手段叫 JS____。",
+      "explain": "见 11.1：JS 挑战是先考试再放行。",
+      "accept": [
+       "挑战"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1112",
+      "kind": "choice",
+      "ref": "s111",
+      "prompt": "requests 为什么连 JS 挑战的“考试资格”都没有？",
+      "explain": "见 11.1：纯 HTTP 客户端不跑 JS。",
+      "options": [
+       {
+        "t": "它的 UA 写着 python-requests",
+        "ok": false
+       },
+       {
+        "t": "它没有 IP 地址",
+        "ok": false
+       },
+       {
+        "t": "它不执行 JavaScript，收不到也交不出卷",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1113",
+      "kind": "blank",
+      "ref": "s111",
+      "prompt": "Cloudflare 的检测脚本有效期 15 分钟，到期前重新____（厂商说法）。",
+      "explain": "见 11.1：JavaScript Detections 文档。",
+      "accept": [
+       "注入"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s112",
+    "heading": "11.2 自动化痕迹：无头浏览器的破绽",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>真浏览器自动化有已知的破绽类别（整理者提示，这是公开检测思路的归纳，不是某家文档清单）：一，navigator.webdriver 标志——自动化协议会把它设为 true，正常浏览是 false；二，无头模式（headless，不渲染窗口）下有些 API 的返回值和有头模式不同；三，行为缺失——没有鼠标移动、没有滚动、请求节奏机械；四，插件、字体、屏幕分辨率这类环境信息组合不合常理。检测方拿这些信号打分，自动化工具的对策是“更像人”（下一课的人味）。</p><p>Playwright/Selenium 官方也在往“AI 代理的工具”方向走：Playwright 官网自述它可用于测试、脚本和 AI 代理工作流。这意味着自动化浏览器的使用面在扩大，检测和反检测的军备竞赛也会继续升级——这不是谁一次赢掉的仗。</p>",
+      "src": [
+       {
+        "t": "Playwright 官网",
+        "u": "https://playwright.dev/",
+        "q": "Playwright enables reliable web automation for testing, scripting, and AI agents."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1121",
+      "kind": "choice",
+      "ref": "s112",
+      "prompt": "自动化浏览器最直接的一个标志属性是什么？",
+      "explain": "见 11.2：navigator.webdriver 是自动化协议设的标志。",
+      "options": [
+       {
+        "t": "UA 里有 robot 字样",
+        "ok": false
+       },
+       {
+        "t": "navigator.webdriver 被设为 true，正常浏览是 false",
+        "ok": true
+       },
+       {
+        "t": "IP 一定是机房地址",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1122",
+      "kind": "blank",
+      "ref": "s112",
+      "prompt": "不渲染窗口、只跑逻辑的浏览器模式叫____模式（英文）。",
+      "explain": "见 11.2：无头模式的返回值有些和有头不同。",
+      "accept": [
+       "headless",
+       "无头"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1123",
+      "kind": "blank",
+      "ref": "s112",
+      "prompt": "没有鼠标移动、没有滚动、请求节奏机械，这类信号叫____缺失。",
+      "explain": "见 11.2：行为缺失是破绽类别之一。",
+      "accept": [
+       "行为"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s113",
+    "heading": "11.3 浏览器指纹：环境画像",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>即使你过了 JS 挑战、抹了 webdriver 标志，你的浏览器环境本身还能画像：屏幕分辨率、时区、语言、字体列表、Canvas 渲染结果的微小差异、WebGL 信息——合起来是一张“这台设备长什么样”的画像，叫浏览器指纹。同一台设备画出的像应该稳定；如果你声称是同一台机器，每次画像却变了，或者画像素声明矛盾（UA 说 Windows、时区却是东京），都是可疑信号。</p><p>爬虫这边的对应手段（整理者提示）：让指纹和 IP、账号绑定且稳定——一个身份永远配同一种画像，比“每次随机指纹”更接近真人，因为真人换设备不换人格。这条和第 9 课“IP 和账号固定搭配”是同一个思想在不同关卡的体现：一致性比新鲜更重要。</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q1131",
+      "kind": "blank",
+      "ref": "s113",
+      "prompt": "由屏幕、时区、语言、字体、Canvas 等合成的“这台设备长什么样”的画像叫浏览器____。",
+      "explain": "见 11.3：浏览器指纹画像。",
+      "accept": [
+       "指纹"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1132",
+      "kind": "choice",
+      "ref": "s113",
+      "prompt": "好爬虫的指纹策略是什么？",
+      "explain": "见 11.3：一致性比新鲜更重要。",
+      "options": [
+       {
+        "t": "指纹无所谓，网站根本不采集",
+        "ok": false
+       },
+       {
+        "t": "每次请求随机换指纹，越乱越安全",
+        "ok": false
+       },
+       {
+        "t": "让指纹和 IP、账号绑定且稳定：一个身份配一种画像",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1133",
+      "kind": "qa",
+      "ref": "s113",
+      "prompt": "UA 声称 Windows，但浏览器指纹显示时区是东京、语言是日语。这说明什么问题？",
+      "explain": "见 11.3：正文与一致性思想。",
+      "answer": "画像内部矛盾：正常用户的 UA、时区、语言应互相匹配。这种矛盾是强可疑信号，说明请求是拼装的而不是真设备发出的。修法是让整套画像配套：要么全按 Windows 中文用户配，要么全按东京用户配，并把这套画像和 IP、账号固定绑定。",
+      "points": [
+       "画像内部矛盾",
+       "要整套配套且固定绑定"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s114",
+    "heading": "11.4 组合拳：引擎各管一摊",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>这一关是六课攻防的交汇处。Cloudflare 自述（厂商说法）用多个检测引擎，因为不同的机器人要用不同的检测策略：规则匹配对付简单的，机器学习和行为分析对付复杂的，其中规则那一层处理所有请求。这些检查的结果最后合成一个 1 到 99 的分——你拿不到它怎么算的，只看得到结果。</p><p>把六课串成一张地图：限速看快慢（第 8 课），请求头和 IP 看身份信号（第 9 课），协议指纹看连接长相（第 10 课），本课看环境真伪，下一课看行为人味，第 13 课看数据层。任何单一信号都只是评分里的一项，防守的强度在于组合；反过来，进攻的标准配置也是组合——每一关都得过。</p>",
+      "src": [
+       {
+        "t": "Cloudflare 文档：Bot detection engines（厂商说法）",
+        "u": "https://developers.cloudflare.com/bots/concepts/bot-detection-engines/",
+        "q": "Cloudflare uses multiple detection engines because different bot types require different detection strategies."
+       },
+       {
+        "t": "Cloudflare 文档：Bot detection engines（厂商说法）",
+        "u": "https://developers.cloudflare.com/bots/concepts/bot-detection-engines/",
+        "q": "The Heuristics engine processes all requests."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1141",
+      "kind": "blank",
+      "ref": "s114",
+      "prompt": "Cloudflare 用多个检测引擎，因为不同的机器人要用不同的____策略（厂商说法）。",
+      "explain": "见 11.4：多个引擎的原因。",
+      "accept": [
+       "检测"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1142",
+      "kind": "blank",
+      "ref": "s114",
+      "prompt": "各引擎的检查结果最后合成一个 1 到 99 的____（厂商说法）。",
+      "explain": "见 11.4：合成评分，你只看得到结果。",
+      "accept": [
+       "分"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1143",
+      "kind": "choice",
+      "ref": "s114",
+      "prompt": "攻防六课的共同结论是什么？",
+      "explain": "见 11.4：正文最后一段的总结。",
+      "options": [
+       {
+        "t": "只要过了最难的一关就稳了",
+        "ok": false
+       },
+       {
+        "t": "单一信号都只是评分里的一项；防守强在组合，进攻也必须每关都过",
+        "ok": true
+       },
+       {
+        "t": "防守组合起来也没用，破一关全破",
+        "ok": false
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l12",
+  "num": 12,
+  "title": "验证码与人味",
+  "sub": "最像人的一关：节奏、轨迹、验证码与打码平台",
+  "sections": [
+   {
+    "id": "s121",
+    "heading": "12.1 验证码是什么",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>验证码（CAPTCHA）的学名是个缩写玩笑：维基百科原话——“完全自动化公共图灵测试，用于区分计算机和人类”。历史上最常见的形式是让你认一张扭曲图片里的字母数字：人容易认，当时的程序难。它被发明出来就是专门挡自动化的：把“证明你是人”变成一道题塞进流程里。</p><p>今天的主流已经变了（厂商说法）：reCAPTCHA v3 这类无感验证码不给用户出题，而是给每个请求打一个分，不打扰用户——它背后靠的就是前面几课讲的信号（行为、环境、IP）。验证码的进化方向是“你感觉不到它在考你”，这对爬虫反而是坏消息：信号不好直接低分，连题都不给你刷。</p>",
+      "src": [
+       {
+        "t": "Wikipedia：CAPTCHA",
+        "u": "https://en.wikipedia.org/wiki/CAPTCHA",
+        "q": "It is a contrived acronym for \" Completely Automated Public Turing test to tell Computers and Humans Apart \"."
+       },
+       {
+        "t": "Google：reCAPTCHA v3（厂商说法）",
+        "u": "https://developers.google.com/recaptcha/docs/v3",
+        "q": "reCAPTCHA v3 returns a score for each request without user friction."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1211",
+      "kind": "blank",
+      "ref": "s121",
+      "prompt": "CAPTCHA 的全称是“完全自动化公共图灵测试，用于区分____和人类”。",
+      "explain": "见 12.1：维基百科的缩写原意。",
+      "accept": [
+       "计算机"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1212",
+      "kind": "blank",
+      "ref": "s121",
+      "prompt": "reCAPTCHA v3 不给用户出题，给每个请求打一个____（厂商说法）。",
+      "explain": "见 12.1：无感验证码打分不打扰。",
+      "accept": [
+       "分"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1213",
+      "kind": "choice",
+      "ref": "s121",
+      "prompt": "无感验证码对爬虫意味着什么？",
+      "explain": "见 12.1：打分制的含义。",
+      "options": [
+       {
+        "t": "更容易了，因为不用认图了",
+        "ok": false
+       },
+       {
+        "t": "没变化，还是要刷题",
+        "ok": false
+       },
+       {
+        "t": "信号不好直接低分，可能连题都不给你刷",
+        "ok": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s122",
+    "heading": "12.2 人味：节奏与轨迹",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>“人味”是最难伪造的一层，因为它不是某个信号，而是许多信号的时间分布：间隔忽长忽短但大体自然、有停顿有连击、鼠标轨迹带加速度、滚动一段一段、访问路径像浏览（列表→详情→返回列表）。Scrapy 把随机延时做成默认行为、AutoThrottle 按负载调速（第 8 课），都是人味的最低配；行为轨迹级的模拟（生成像人的鼠标路径）是这条破法的高配。</p><p>一个实用的自检问题（整理者提示）：把你的请求时间戳画成折线，一眼看是不是机器。匀速直线或整齐脉冲都是红旗；真人的分布是带爆发和停顿的杂乱。要提醒的是：人味是全场最不可量化的关，别指望有一个“加了 X 就像人”的开关——它是所有信号合成的结果。</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q1221",
+      "kind": "blank",
+      "ref": "s122",
+      "prompt": "把请求时间戳画成折线，匀速直线或整齐脉冲都是____（整理者提示）。",
+      "explain": "见 12.2：自检方法。",
+      "accept": [
+       "红旗"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1222",
+      "kind": "choice",
+      "ref": "s122",
+      "prompt": "为什么说人味是最难伪造的一层？",
+      "explain": "见 12.2：人味是合成结果，没有开关。",
+      "options": [
+       {
+        "t": "因为要写很多代码",
+        "ok": false
+       },
+       {
+        "t": "它不是单个信号，而是许多信号的时间分布与合成",
+        "ok": true
+       },
+       {
+        "t": "因为它需要真人操作",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1223",
+      "kind": "qa",
+      "ref": "s122",
+      "prompt": "有人问：“怎么让我的爬虫有人味？”用这课的话回答要点。",
+      "explain": "见 12.2 的正文。",
+      "answer": "人味不是加一个参数就有的，是所有信号合成的结果。最低配：请求间隔随机化（Scrapy 默认）、按负载调速；高配：模拟鼠标轨迹、滚动、浏览路径。自检办法：把请求时间戳画出来，匀速或整齐脉冲都是红旗，真人的分布带爆发和停顿。",
+      "points": [
+       "不是单一参数，是信号合成",
+       "随机间隔是最低配，轨迹是高配",
+       "时间戳画图自检"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s123",
+    "heading": "12.3 打码平台：把题外包出去",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>遇到真要出题的验证码，爬虫的现成解法是打码平台：把验证码图片或参数发给专门服务，它返回答案，程序再带着答案提交。2Captcha 官网自述（厂商说法）：大多数验证码任务由 AI 模型自动完成以保证速度，AI 置信度低时交给人工——速度与准确率兼得。这门生意的本质是把“证明你是人”这道题变成了一个按次计费的 API（整理者提示：这是它的商业模式描述）。</p><p>说清楚这一段的边界：本课只讲到“有哪条路、代价是什么”——按次付费、有延迟、成功率不是 100%；用它绕过对方明确反爬的站，道德和法律风险自负，第 16 课专门讲。这里不提供任何针对具体网站的接入步骤。</p>",
+      "src": [
+       {
+        "t": "2Captcha 官网（厂商说法）",
+        "u": "https://2captcha.com/",
+        "q": "Most captchas tasks are solved automatically by AI models for speed. If AI confidence is low, the task is passed to verified human workers — combining speed with high accuracy."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1231",
+      "kind": "blank",
+      "ref": "s123",
+      "prompt": "把验证码发给专门服务、由它返回答案的模式，叫____平台。",
+      "explain": "见 12.3：打码平台按次计费。",
+      "accept": [
+       "打码"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1232",
+      "kind": "choice",
+      "ref": "s123",
+      "prompt": "2Captcha 自述的工作方式是什么（厂商说法）？",
+      "explain": "见 12.3：官网原话。",
+      "options": [
+       {
+        "t": "纯 AI，从不用人",
+        "ok": false
+       },
+       {
+        "t": "AI 模型为主保证速度，置信度低时转给真人，速度与准确率兼得",
+        "ok": true
+       },
+       {
+        "t": "纯人工打码，24 小时值班",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1233",
+      "kind": "blank",
+      "ref": "s123",
+      "prompt": "打码平台的三样代价：按次付费、有____、成功率不是 100%（整理者提示）。",
+      "explain": "见 12.3：走一次外部服务就要等往返。",
+      "accept": [
+       "延迟"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s124",
+    "heading": "12.4 收束：人味关的极限",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>把这一关的攻防写完整。防守的极限：无感验证码把“证明你是人”变成持续的评分，而不是一次性考题——信号可以持续采集，爬虫不能“考一次过一辈子”。进攻的极限：打码平台解决了“单道题”，解决不了“持续评分”——你的行为、环境、IP 合成的低分不会因为一张题刷过去就变好。</p><p>所以现代攻防的重心早已从“刷题”挪到“长期像人”：Session 稳定（第 5 课）、节奏自然（第 8 课）、画像一致（第 9、11 课）、指纹对得上（第 10 课）。这些课合起来才是“人味”。下一课讲数据层的防守：就算你一路像人拿到了内容，网站还能让你解不开、让你拿到假的（整理者提示：本节是我的归纳）。</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q1241",
+      "kind": "choice",
+      "ref": "s124",
+      "prompt": "无感验证码时代，攻防的重心从“刷题”挪到了哪里？",
+      "explain": "见 12.4：正文结论。",
+      "options": [
+       {
+        "t": "换更贵的代理",
+        "ok": false
+       },
+       {
+        "t": "更努力地刷题",
+        "ok": false
+       },
+       {
+        "t": "长期像人：Session、节奏、画像、指纹的长期一致性",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1242",
+      "kind": "blank",
+      "ref": "s124",
+      "prompt": "打码平台解决了单道题，解决不了持续____——低分不会因刷一张题变好。",
+      "explain": "见 12.4：进攻的极限。",
+      "accept": [
+       "评分"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1243",
+      "kind": "qa",
+      "ref": "s124",
+      "prompt": "有人问：“接了打码平台是不是就稳了？”你怎么回答？",
+      "explain": "见 12.4 的正文。",
+      "answer": "不是。打码平台只解决出题那一刻的单道题；现代无感验证码靠持续评分，你的行为节奏、环境画像、IP 和指纹合成的低分不会因为一张题刷过就变好。真要稳，得把 Session、节奏、画像、指纹的长期一致性都做对——那是多课合力的结果。",
+      "points": [
+       "打码只解单道题",
+       "无感验证码靠持续评分",
+       "长期一致性才是根本"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l13",
+  "num": 13,
+  "title": "签名、混淆、蜜罐",
+  "sub": "数据关与下套：就算拿到了内容，还有最后一层",
+  "sections": [
+   {
+    "id": "s131",
+    "heading": "13.1 接口参数签名",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>前面关卡都过了，请求终于到数据层。第一道：接口参数签名——请求里带一个根据参数和时间算出来的校验值（常叫 sign、token），服务器用同样的算法验算，对不上就拒绝。它的目的：让“照抄 URL”失效——你从 Network 面板抄的那条请求，过几分钟再发就因为签名过期被拒。这正是第 7 课说“带时间戳或签名参数直接抄会对不上”的原因。</p><p>签名怎么算出来的？答案藏在页面的 JS 里：读混淆后的脚本、还原算法、用程序重算——这属于“自己重新算一遍”那条破法的典型应用，也是爬虫进阶的分水岭：从这里开始拼的是逆向能力而不是请求技巧（整理者提示，只讲公开概念，本课不带任何具体站点的还原步骤）。</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q1311",
+      "kind": "blank",
+      "ref": "s131",
+      "prompt": "请求里根据参数和时间算出的校验值常叫____，服务器用同样算法验算。",
+      "explain": "见 13.1：参数签名。",
+      "accept": [
+       "sign",
+       "签名",
+       "token"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1312",
+      "kind": "choice",
+      "ref": "s131",
+      "prompt": "接口签名让哪件事失效？",
+      "explain": "见 13.1：签名防照抄。",
+      "options": [
+       {
+        "t": "TLS 握手",
+        "ok": false
+       },
+       {
+        "t": "Session 的 cookie 机制",
+        "ok": false
+       },
+       {
+        "t": "照抄 Network 面板里的 URL——过几分钟签名过期就对不上",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1313",
+      "kind": "blank",
+      "ref": "s131",
+      "prompt": "还原签名算法属于“自己重新算一遍”那条破法，从这里开始拼的是____能力。",
+      "explain": "见 13.1：爬虫进阶的分水岭。",
+      "accept": [
+       "逆向"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s132",
+    "heading": "13.2 展示层混淆与让信号常变",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>第二道：展示层混淆。页面 HTML 里的内容是加密或乱码的，真浏览器执行一段 JS 才把它还原成正文。这和 Cloudflare 检测脚本“15 分钟有效、到期重注入”是同一个思想（厂商说法）：让防守信号不断变化，对方破解的成果很快过期。开源混淆工具 javascript-obfuscator 自述（厂商说法）：每次构建产出独特的 opcode 和 VM 结构，让逆向和自动化反混淆显著更难——破解成果保质期极短。</p><p>对爬虫的含义：这条防的不是“你能不能拿数据”，而是“你拿数据的成本能不能稳住”。今天还原了算法，明天构建一换就重来。这也是为什么很多攻防走到最后比的是持续性——谁先撑不住成本（第 1 课第一句话在数据层的回响）。</p>",
+      "src": [
+       {
+        "t": "Cloudflare 文档：JavaScript Detections（厂商说法）",
+        "u": "https://developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections/",
+        "q": "JavaScript Detections has a lifespan of 15 minutes. However, the code is injected again before the session expires."
+       },
+       {
+        "t": "javascript-obfuscator 项目说明（厂商说法）",
+        "u": "https://github.com/javascript-obfuscator/javascript-obfuscator",
+        "q": "Each build produces unique opcodes and VM structure, making reverse engineering and automated deobfuscation dramatically harder."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1321",
+      "kind": "blank",
+      "ref": "s132",
+      "prompt": "页面内容在 HTML 里是乱码、真浏览器执行 JS 才还原，这叫展示层____。",
+      "explain": "见 13.2：展示层混淆。",
+      "accept": [
+       "混淆"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1322",
+      "kind": "blank",
+      "ref": "s132",
+      "prompt": "混淆工具每次构建都产出独特的 opcode 和 VM 结构，这是为了让破解成果很快____（厂商说法）。",
+      "explain": "见 13.2：javascript-obfuscator 自述。",
+      "accept": [
+       "过期"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1323",
+      "kind": "choice",
+      "ref": "s132",
+      "prompt": "展示层混淆防的是什么？",
+      "explain": "见 13.2：这条防的是成本稳定性。",
+      "options": [
+       {
+        "t": "你能不能发出请求",
+        "ok": false
+       },
+       {
+        "t": "你拿数据的成本能不能稳住：破解成果很快过期，要持续投入",
+        "ok": true
+       },
+       {
+        "t": "你的 IP 会不会被封",
+        "ok": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s133",
+    "heading": "13.3 蜜罐与投毒",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>第三道更阴：就算你解开了数据，数据本身可能是假的。蜜罐（honeypot）：维基百科说它是保护网络的诱饵，价值来自攻击者的使用——没人碰它就没价值。网页里的蜜罐是一肉眼看不见但程序会去点的链接（第 1 课见过），点进去的爬虫被标记。投毒：故意喂给爬虫假数据——你以为抓到了价格，其实那批数字只有爬虫看得到。</p><p>区分真假数据的思路（整理者提示）：对同一资源隔几天抓两次比对，只给爬虫看的数据常带微小差异（多一个隐藏字段、日期不合理）；真用户反馈的数据才是一致的。蜜罐教你另一件事：爬虫要像人一样“看不见某些东西”——隐藏链接不该点，这正是第 12 课人味的另一面。</p>",
+      "src": [
+       {
+        "t": "Wikipedia：Honeypot",
+        "u": "https://en.wikipedia.org/wiki/Honeypot_(computing)",
+        "q": "Honeypots derive their value from the use by attackers. If not interacted with, the honeypot has little to no value."
+       },
+       {
+        "t": "Cloudflare 博客（厂商说法）",
+        "u": "https://blog.cloudflare.com/ai-labyrinth",
+        "q": "When we detect unauthorized crawling, rather than blocking the request, we will link to a series of AI-generated pages that are convincing enough to entice a crawler to traverse them."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1331",
+      "kind": "blank",
+      "ref": "s133",
+      "prompt": "网页里人看不见、程序会去点的链接，是蜜____。",
+      "explain": "见 13.3：蜜罐链接点进去被标记。",
+      "accept": [
+       "罐"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1332",
+      "kind": "blank",
+      "ref": "s133",
+      "prompt": "故意喂给爬虫假数据，这招叫____。",
+      "explain": "见 13.3：投毒让你拿到假的。",
+      "accept": [
+       "投毒"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1333",
+      "kind": "choice",
+      "ref": "s133",
+      "prompt": "蜜罐的攻防含义是什么？",
+      "explain": "见 13.3：正文最后一段。",
+      "options": [
+       {
+        "t": "爬虫要像人一样“看不见某些东西”：隐藏元素不该点",
+        "ok": true
+       },
+       {
+        "t": "蜜罐只是为了拖慢网速",
+        "ok": false
+       },
+       {
+        "t": "蜜罐只对恶意黑客有用，爬虫无关",
+        "ok": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s134",
+    "heading": "13.4 攻防全图：六关一张图",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>攻防篇到此走完，把六关串成一张总图。限速（8）：按身份数请求，破法是退避与摊薄。请求头与 IP（9）：交叉验证自称与出身，破法是补齐与代理，代价是住宅代理被专门识别。协议指纹（10）：连接长相骗不了人，破法是伪装库或真浏览器。环境（11）：JS 挑战加画像，破法是真浏览器加一致性。人味（12）：持续评分替代考题，破法是长期像人。数据（13）：签名、混淆、投毒，破法是逆向与持续投入。</p><p>全部走完你会发现三条规律。一，每个信号都只是评分里的一项，防守强在组合。二，攻防是成本战：每破一层都要持续付钱（时间、代理、算力），没有一劳永逸。三，越往里越贵：限速几乎免费，指纹逆向最贵——网站真正的防线是“让你在最贵的地方放弃”。下一课开始工程篇：把爬虫从单页脚本变成跑得久的工程（整理者提示：本节的规律和总图都是我的归纳）。</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q1341",
+      "kind": "blank",
+      "ref": "s134",
+      "prompt": "越往里越贵：限速几乎免费，____逆向最贵——真正的防线是让你在最贵的地方放弃。",
+      "explain": "见 13.4：三条规律的第三条。",
+      "accept": [
+       "指纹"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1342",
+      "kind": "choice",
+      "ref": "s134",
+      "prompt": "六关攻防的共同规律是哪三条？",
+      "explain": "见 13.4：总图的三条规律。",
+      "options": [
+       {
+        "t": "防守必胜、进攻必胜、平局",
+        "ok": false
+       },
+       {
+        "t": "只要 IP 干净就能全过",
+        "ok": false
+       },
+       {
+        "t": "信号只是评分的一项、攻防是成本战、越往里越贵",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1343",
+      "kind": "qa",
+      "ref": "s134",
+      "prompt": "用三句话向朋友总结攻防篇六课。",
+      "explain": "见 13.4：总图。",
+      "answer": "第一句：网站从外到里设六道关——限速、请求头与 IP、协议指纹、浏览器环境、人味、数据。第二句：每道关都只是评分里的一项，防守强在组合，进攻必须每关都过。第三句：这是成本战，越往里越贵，网站真正的防线是让你在最贵的地方放弃。",
+      "points": [
+       "六关的顺序",
+       "组合与评分",
+       "成本战与放弃点"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l14",
+  "num": 14,
+  "title": "并发、去重、调度",
+  "sub": "把爬虫从脚本变成能跑的工程",
+  "sections": [
+   {
+    "id": "s141",
+    "heading": "14.1 去重：别抓同一页两次",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>第 3 课埋的问题在这里解决：爬虫是循环，循环里最容易出现的就是同一个 URL 抓两遍——页面 A 链到 B、B 又链回 A。解法是<strong>已见集合</strong>：一个 set 存见过的 URL，新 URL 先查再发。<code>if url not in seen: seen.add(url); requests.get(url)</code>。三行搞定，省自己流量也省对方的带宽。</p><p>爬虫框架把它做成了默认组件：Scrapy 文档的 DUPEFILTER_CLASS 就是“检测并过滤重复请求的类”，默认基于请求指纹去重，抓得太大内存吃紧时可以换成磁盘版。进阶玩法还有布隆过滤器（用极小内存判断“肯定没见过/可能见过”，整理者提示：适合千万级 URL，初学不需要）。</p>",
+      "src": [
+       {
+        "t": "Scrapy 文档：Settings",
+        "u": "https://docs.scrapy.org/en/latest/topics/settings.html",
+        "q": "The class used to detect and filter duplicate requests. The default, RFPDupeFilter , filters based on the REQUEST_FINGERPRINTER_CLASS setting."
+       },
+       {
+        "t": "Scrapy 文档：Settings",
+        "u": "https://docs.scrapy.org/en/latest/topics/settings.html",
+        "q": "On crawls large enough for the memory that RFPDupeFilter uses to become a problem, set this setting to DiskDupeFilter instead."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1411",
+      "kind": "blank",
+      "ref": "s141",
+      "prompt": "存“见过的 URL”、新 URL 先查再发的结构叫____集合。",
+      "explain": "见 14.1：已见集合防重复抓取。",
+      "accept": [
+       "已见"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1412",
+      "kind": "blank",
+      "ref": "s141",
+      "prompt": "Scrapy 里检测并过滤重复请求的默认组件是 RFPDupeFilter，抓得太大可换成____版。",
+      "explain": "见 14.1：Scrapy 文档。",
+      "accept": [
+       "磁盘"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1413",
+      "kind": "choice",
+      "ref": "s141",
+      "prompt": "去重最重要的是什么？",
+      "explain": "见 14.1：正文第一段。",
+      "options": [
+       {
+        "t": "别把同一页抓两遍：省自己流量，也省对方带宽",
+        "ok": true
+       },
+       {
+        "t": "把网站的所有 URL 存进数据库",
+        "ok": false
+       },
+       {
+        "t": "让代码看起来更复杂",
+        "ok": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s142",
+    "heading": "14.2 并发：同时发几条",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>一条条串行发太慢，正确做法是<strong>并发</strong>：同时发 N 条请求，谁先回来谁先处理。Python 里最轻的入口是线程池（<code>concurrent.futures.ThreadPoolExecutor</code>），requests 是 IO 型任务，线程等网络时让出 CPU，几个线程就能并发出不错的效率（整理者提示：这也是初学者最容易上手的方案）。</p><p>但并发数不是越大越好。Scrapy 的默认值可以当参照系：CONCURRENT_REQUESTS 默认 16（总并发），CONCURRENT_REQUESTS_PER_DOMAIN 默认 8（每个域名最多几条）。每个域名单独设上限的原因：总并发开 100 不代表对同一个站开 100——那样就成了第 8 课的“发太快被限速”。控制并发，本质是第 8 课节律的工程化表达。</p>",
+      "src": [
+       {
+        "t": "Scrapy 文档：Settings",
+        "u": "https://docs.scrapy.org/en/latest/topics/settings.html",
+        "q": "The maximum number of concurrent (i.e. simultaneous) requests that will be performed by the Scrapy downloader."
+       },
+       {
+        "t": "Scrapy 文档：Settings",
+        "u": "https://docs.scrapy.org/en/latest/topics/settings.html",
+        "q": "The maximum number of concurrent (i.e. simultaneous) requests that will be"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1421",
+      "kind": "blank",
+      "ref": "s142",
+      "prompt": "同时发 N 条请求、谁先回来谁先处理，这叫____。",
+      "explain": "见 14.2：并发定义。",
+      "accept": [
+       "并发"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1422",
+      "kind": "blank",
+      "ref": "s142",
+      "prompt": "Scrapy 的总并发默认值是 CONCURRENT_REQUESTS = ____。",
+      "explain": "见 14.2：Scrapy 文档默认值。",
+      "accept": [
+       "16"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1423",
+      "kind": "choice",
+      "ref": "s142",
+      "prompt": "为什么要单独设“每个域名的并发上限”？",
+      "explain": "见 14.2：并发是节律的工程化表达。",
+      "options": [
+       {
+        "t": "对同一个站并发太高就等于发太快，会触发限速或封禁",
+        "ok": true
+       },
+       {
+        "t": "越大越好，网站无所谓",
+        "ok": false
+       },
+       {
+        "t": "线程池的线程数就是它",
+        "ok": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s143",
+    "heading": "14.3 调度与续爬",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>真正的大爬取要能“停下来再接着跑”。队列存还没抓的 URL，调度器从队列里取；任务中断前把队列和已见集合写到磁盘，重启后接着来。Scrapy 的 Jobs 文档原话：给一个 job 目录（JOBDIR 设置），它会存下保住单个任务状态所需的全部数据，干净地停掉之后可以再续上。</p><p>另一条思路：有些数据根本不用你爬。Common Crawl 是一个非营利组织，抓取整个网页并向公众免费提供其存档和数据集；数据在 AWS 上免费取。Scrapy 的通用实践也把“从 Common Crawl 读页面”列为防封建议之一——先问一句“这数据是不是已经有公开存档”，能省下整场攻防（整理者提示：这是常常被忽略的一步）。</p>",
+      "src": [
+       {
+        "t": "Scrapy 文档：Jobs",
+        "u": "https://docs.scrapy.org/en/latest/topics/jobs.html",
+        "q": "The job directory will store all required data to keep the state of a single job (i.e. a spider run), so that if stopped cleanly, it can be resumed later."
+       },
+       {
+        "t": "Wikipedia：Common Crawl",
+        "u": "https://en.wikipedia.org/wiki/Common_Crawl",
+        "q": "The Common Crawl Foundation ( Common Crawl ) is a nonprofit 501(c)(3) organization that crawls the web and freely provides its archives and datasets to the public."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1431",
+      "kind": "blank",
+      "ref": "s143",
+      "prompt": "存还没抓的 URL、由调度器从中取任务的结构叫____。",
+      "explain": "见 14.3：队列与调度。",
+      "accept": [
+       "队列"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1432",
+      "kind": "blank",
+      "ref": "s143",
+      "prompt": "Scrapy 用 JOBDIR 设置一个____目录，干净停掉之后可以续爬。",
+      "explain": "见 14.3：Jobs 文档。",
+      "accept": [
+       "job",
+       "任务"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1433",
+      "kind": "choice",
+      "ref": "s143",
+      "prompt": "为什么先查 Common Crawl？",
+      "explain": "见 14.3：先问数据是否已有公开存档。",
+      "options": [
+       {
+        "t": "它比 Google 快",
+        "ok": false
+       },
+       {
+        "t": "它是 Scrapy 的一个组件",
+        "ok": false
+       },
+       {
+        "t": "它免费公开了整网抓取的存档，很多数据不用你自己发请求",
+        "ok": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s144",
+    "heading": "14.4 动手：给小爬虫装上工程骨架",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>把三样东西装进第 3 课的小爬虫，它就从脚本变成能跑的工程：</p><pre><code>import requests, time\nfrom bs4 import BeautifulSoup\nfrom concurrent.futures import ThreadPoolExecutor\n\nseen = set()                                   # 去重\nbase = 'https://quotes.toscrape.com'\n\ndef fetch(path):\n    url = base + path\n    if url in seen: return []                   # 已见过，跳过\n    seen.add(url)\n    r = requests.get(url); time.sleep(1)\n    soup = BeautifulSoup(r.text, 'html.parser')\n    return [a.get('href') for a in soup.select('a')]  # 新发现的链接\n\npaths = ['/']\nwith ThreadPoolExecutor(max_workers=4) as ex:    # 并发 4\n    for links in ex.map(fetch, paths):\n        paths.extend([l for l in links if l and l not in seen])\nprint(len(seen), '页')\n</code></pre><p>这段代码是骨架不是成品（整理者提示）：队列在简化版里退化成了列表，真实工程用 collections.deque；断点续爬没写，要用时加 json 读写 seen 和队列。第 15 课讲让它跑得久，第 16 课讲跑得久的边界。</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q1441",
+      "kind": "blank",
+      "ref": "s144",
+      "prompt": "示例代码里 <code>ThreadPoolExecutor(max_workers=4)</code> 设的是____。",
+      "explain": "见 14.4：并发 4。",
+      "accept": [
+       "并发"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1442",
+      "kind": "choice",
+      "ref": "s144",
+      "prompt": "示例里 <code>time.sleep(1)</code> 是干什么的？",
+      "explain": "见 14.4：节律的工程化。",
+      "options": [
+       {
+        "t": "没有作用，删掉也无所谓",
+        "ok": false
+       },
+       {
+        "t": "让代码跑得更慢好看",
+        "ok": false
+       },
+       {
+        "t": "给请求加间隔，是第 8 课节律的最简表达",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1443",
+      "kind": "qa",
+      "ref": "s144",
+      "prompt": "示例代码和真正的工程爬虫比，还缺哪三样？",
+      "explain": "见 14.4：正文说明与本课各节。",
+      "answer": "一，队列只是列表，要用 deque 并防重复入队；二，没有断点续爬——中断后 seen 和队列全丢；三，没有错误处理——一条请求超时整个 map 就卡住。真实工程还要加：重试（第 8 课的退避）、代理池接入（第 9 课）、监控日志（下一课）。",
+      "points": [
+       "队列（deque）",
+       "断点续爬",
+       "错误处理/重试"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l15",
+  "num": 15,
+  "title": "稳定性与规模化",
+  "sub": "失败重试、监控日志、代理池：跑得久的爬虫",
+  "sections": [
+   {
+    "id": "s151",
+    "heading": "15.1 重试与超时",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>跑得久的爬虫每天都在处理失败：网络抖动、超时、对方临时 500。两个标配。超时：requests 默认不设超时会永久卡住，每次请求都显式传 <code>timeout=</code>（Scrapy 的 DOWNLOAD_TIMEOUT 默认 180 秒）。重试：只对“可能临时”的失败重试（连接超时、500），Scrapy 的 RetryMiddleware 自述就是干这个的；重试要有上限并配合第 8 课的退避，否则就是给自己加压、给对方添堵。</p><p>哪些不该重试同样重要（整理者提示）：404 是资源真没了，重试一万次也是 404；429 要按 Retry-After 退避而不是立刻重试；403 通常是被反爬识别，重试只会加重画像。把“可重试”和“不可重试”的响应码分清单，是稳定性的第一课。</p>",
+      "src": [
+       {
+        "t": "Scrapy 文档：Downloader middleware",
+        "u": "https://docs.scrapy.org/en/latest/topics/downloader-middleware.html",
+        "q": "A middleware to retry failed requests that are potentially caused by temporary problems such as a connection timeout or HTTP 500 error."
+       },
+       {
+        "t": "Scrapy 文档：Settings",
+        "u": "https://docs.scrapy.org/en/latest/topics/settings.html",
+        "q": "The amount of time (in secs) that the downloader will wait before timing out."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1511",
+      "kind": "blank",
+      "ref": "s151",
+      "prompt": "每次请求都显式传 <code>timeout=</code>，不然 requests 会____卡住。",
+      "explain": "见 15.1：不设超时的后果。",
+      "accept": [
+       "永久"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1512",
+      "kind": "choice",
+      "ref": "s151",
+      "prompt": "哪些响应不该重试？",
+      "explain": "见 15.1：可重试与不可重试的分清单。",
+      "options": [
+       {
+        "t": "只有 500 才不能重试",
+        "ok": false
+       },
+       {
+        "t": "所有错误都重试到成功为止",
+        "ok": false
+       },
+       {
+        "t": "404（资源真没了）、403（被识别）、429 要退避而不是立刻重试",
+        "ok": true
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1513",
+      "kind": "blank",
+      "ref": "s151",
+      "prompt": "Scrapy 的____中间件负责重试“可能临时”的失败，比如连接超时和 HTTP 500。",
+      "explain": "见 15.1：RetryMiddleware 自述。",
+      "accept": [
+       "RetryMiddleware",
+       "重试"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s152",
+    "heading": "15.2 日志与监控",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>跑了三小时的爬虫死了，你需要的不是“重跑”，而是“死在哪、为什么”。日志：Python 内置 logging 分五个级别（CRITICAL/ERROR/WARNING/INFO/DEBUG），关键位置留一行日志，出事翻日志定位。Scrapy 文档的建议原话：收集统计信息的代码不应超过一行——它的 Stats Collector 就是让你随手记数字（成功数、失败数、重试数）。</p><p>监控的最小可用版（整理者提示）：把关键数字每 N 条打一次——已抓、失败、被 429 的比例。429 突然变多，说明该退避或降并发了；失败率突增，多半是网站改版，选择器失效。数字突变就是报警，不需要多复杂的面板。</p>",
+      "src": [
+       {
+        "t": "Scrapy 文档：Logging",
+        "u": "https://docs.scrapy.org/en/latest/topics/logging.html",
+        "q": "Python’s built-in logging defines 5 different levels to indicate the severity of a given log message."
+       },
+       {
+        "t": "Scrapy 文档：Stats",
+        "u": "https://docs.scrapy.org/en/latest/topics/stats.html",
+        "q": "you should spend no more than one line of code for collecting stats in your spider, Scrapy extension, or whatever code you’re"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1521",
+      "kind": "blank",
+      "ref": "s152",
+      "prompt": "Python 内置 logging 分____个级别，从 CRITICAL 到 DEBUG。",
+      "explain": "见 15.2：日志五级。",
+      "accept": [
+       "五"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1522",
+      "kind": "choice",
+      "ref": "s152",
+      "prompt": "429 比例突然变多说明什么？",
+      "explain": "见 15.2：数字突变即报警。",
+      "options": [
+       {
+        "t": "该退避或降并发了——这是监控数字突变的报警之一",
+        "ok": true
+       },
+       {
+        "t": "网站宕机了",
+        "ok": false
+       },
+       {
+        "t": "代码写错了",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1523",
+      "kind": "blank",
+      "ref": "s152",
+      "prompt": "Scrapy 文档建议：收集统计信息的代码不超过____行。",
+      "explain": "见 15.2：Stats Collector 的使用建议。",
+      "accept": [
+       "一"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s153",
+    "heading": "15.3 代理池：规模化的标配",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>规模化爬取绕不开代理池（第 9 课讲过 IP 信誉，这里讲工程）。要管理的三件事：一，获取——商业 API 或自建抓取免费源（proxy_pool 项目提醒过：免费来源质量有限）；二，筛选——定时测活，把失效的剔掉；三，轮换——按请求轮换或按会话固定，前者匿名性好，后者对要登录态的场景更稳（第 5 课 Session 和代理固定搭配）。</p><p>成本结构（整理者提示）：住宅代理按流量或按个数计费，是规模化爬取最大的一笔开销；免费代理省了钱但耗时在维护。两者之外还有第三条路：降需求——能从 Common Crawl 拿的就别自己爬（上一课说过，这条值得再提一遍，因为它是唯一省钱又省事的）。</p>",
+      "src": [
+       {
+        "t": "proxy_pool 项目说明",
+        "u": "https://github.com/jhao104/proxy_pool",
+        "q": "项目默认包含几个免费的代理获取源，但是免费的毕竟质量有限，所以如果直接运行可能拿到的代理质量不理想。"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1531",
+      "kind": "blank",
+      "ref": "s153",
+      "prompt": "代理池要管三件事：获取、____（定时测活剔掉失效的）、轮换。",
+      "explain": "见 15.3：代理池三件事。",
+      "accept": [
+       "筛选",
+       "维护"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1532",
+      "kind": "choice",
+      "ref": "s153",
+      "prompt": "按会话固定代理和按请求轮换代理，各自适合什么场景？",
+      "explain": "见 15.3：两种轮换策略的取舍。",
+      "options": [
+       {
+        "t": "固定适合要登录态的场景（Session 和代理搭配），轮换匿名性好",
+        "ok": true
+       },
+       {
+        "t": "轮换永远更好",
+        "ok": false
+       },
+       {
+        "t": "固定永远更好",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1533",
+      "kind": "blank",
+      "ref": "s153",
+      "prompt": "唯一既省钱又省事的第三条路：能从____拿的就别自己爬。",
+      "explain": "见 15.3：降需求。",
+      "accept": [
+       "Common Crawl"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s154",
+    "heading": "15.4 动手：加一层失败处理",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>给第 14 课的骨架补上稳定性三件套，这就是能过夜的爬虫：</p><pre><code>import requests, logging, time\n\nlog = logging.getLogger('crawler')\n\ndef robust_fetch(url, max_retry=3):\n    for attempt in range(max_retry):\n        try:\n            r = requests.get(url, timeout=10)     # 超时\n            if r.status_code == 200:\n                return r\n            if r.status_code == 429:              # 退避\n                time.sleep(int(r.headers.get('Retry-After', 2 ** attempt)))\n                continue\n            if r.status_code in (404, 403):       # 不可重试\n                log.error('放弃 %s: %s', url, r.status_code)\n                return None\n            r.raise_for_status()\n        except requests.RequestException as e:    # 网络类失败才重试\n            log.warning('重试 %s (%s/%s): %s', url, attempt + 1, max_retry, e)\n            time.sleep(2 ** attempt)\n    log.error('重试次数用完 %s', url)\n    return None\n</code></pre><p>跑一晚之前先跑 10 分钟看日志（整理者提示）：429 多就调低并发，失败集中在某一类 URL 就查选择器。爬虫工程的一半工作不是“抓”，是“观察”——这正是本课标题的另一半。</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q1541",
+      "kind": "blank",
+      "ref": "s154",
+      "prompt": "<code>requests.get(url, timeout=10)</code> 的 10 表示最多等____秒。",
+      "explain": "见 15.4：显式超时。",
+      "accept": [
+       "10"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1542",
+      "kind": "choice",
+      "ref": "s154",
+      "prompt": "这段代码里 404 和 403 为什么直接放弃？",
+      "explain": "见 15.4 与 15.1 的分清单。",
+      "options": [
+       {
+        "t": "不可重试：404 资源真没了，403 多半被识别，重试只会更糟",
+        "ok": true
+       },
+       {
+        "t": "因为重试会更慢",
+        "ok": false
+       },
+       {
+        "t": "代码偷懒，其实应该重试",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1543",
+      "kind": "qa",
+      "ref": "s154",
+      "prompt": "这段 robust_fetch 对哪些情况做了区分处理？各怎么处理？",
+      "explain": "见 15.4 的代码与注释。",
+      "answer": "四类：200 直接返回；429 按 Retry-After（没有就指数）退避后重试；404/403 记日志直接放弃不重试；网络异常（超时、连接失败）指数退避重试到上限。区分的依据是“失败是临时的还是永久的”。",
+      "points": [
+       "200 返回",
+       "429 退避重试",
+       "404/403 放弃",
+       "网络异常指数重试"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l16",
+  "num": 16,
+  "title": "robots、法律与伦理",
+  "sub": "长期跑不翻车的边界",
+  "sections": [
+   {
+    "id": "s161",
+    "heading": "16.1 robots.txt：正式标准与自愿遵守",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>第 1 课埋的边界在这里展开。robots 协议 1994 年提出，2022 年正式标准化为 RFC 9309；维基百科对它的概括：这个标准依赖自愿遵守（voluntary compliance）。RFC 9309 自己写明它不是有效内容安全措施的替代品——第 1 课引用过这句话，现在你可以读懂它的完整含义：robots.txt 是一张意愿声明，技术上拦不住任何人，它的效力来自行业共识和守法爬虫的自我约束。</p><p>Scrapy 把遵守做成了默认：ROBOTSTXT_OBEY 默认开启（文档注明历史原因默认值曾为 False，现在默认 True）。一个认知要摆正（整理者提示）：robots.txt 不是“合法与非法”的分界线，它是“网站欢迎你爬什么”的声明；不违反 robots.txt 未必合法，违反它几乎一定不受欢迎。</p>",
+      "src": [
+       {
+        "t": "Wikipedia：Robots exclusion protocol",
+        "u": "https://en.wikipedia.org/wiki/Robots_exclusion_protocol",
+        "q": "The standard, developed in 1994, relies on voluntary compliance ."
+       },
+       {
+        "t": "RFC 9309（robots 协议的标准）",
+        "u": "https://www.rfc-editor.org/rfc/rfc9309.txt",
+        "q": "The Robots Exclusion Protocol is not a substitute for valid content security measures."
+       },
+       {
+        "t": "Scrapy 文档：Settings",
+        "u": "https://docs.scrapy.org/en/latest/topics/settings.html",
+        "q": "If enabled, Scrapy will respect robots.txt policies."
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1611",
+      "kind": "blank",
+      "ref": "s161",
+      "prompt": "robots 协议 2022 年正式标准化为____。",
+      "explain": "见 16.1：标准化时间与编号。",
+      "accept": [
+       "RFC 9309"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1612",
+      "kind": "blank",
+      "ref": "s161",
+      "prompt": "维基百科概括 robots 标准：依赖____遵守（voluntary compliance）。",
+      "explain": "见 16.1：效力来源。",
+      "accept": [
+       "自愿"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1613",
+      "kind": "choice",
+      "ref": "s161",
+      "prompt": "robots.txt 和“合法”的关系是什么？",
+      "explain": "见 16.1：整理者提示的认知摆正。",
+      "options": [
+       {
+        "t": "违反 robots.txt 就是违法",
+        "ok": false
+       },
+       {
+        "t": "它是意愿声明不是法律分界：不违反未必合法，违反几乎一定不受欢迎",
+        "ok": true
+       },
+       {
+        "t": "遵守了它做什么都合法",
+        "ok": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s162",
+    "heading": "16.2 法律：一句话版本",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>法律这块我只讲公开事实和常识边界，不是法律意见（整理者提示：我不是律师，具体问题咨询专业律师）。四条坐标：一，美国的 CFAA（计算机欺诈与滥用法）规制“未经授权访问计算机”——hiQ 诉 LinkedIn 案（第九巡回法院）一度认定抓公开数据不违反 CFAA，但 2022 年地区法院裁定 hiQ 违反了 LinkedIn 的用户协议——两案合起来的信号是：公开数据未必随便抓，用户协议单独有约束力。</p><p>二，欧盟 GDPR 规制个人数据的处理——爬到能识别自然人的数据（邮箱、头像、履历）就落进它的射程。三，中国的《数据安全法》《个人信息保护法》对数据出境和个人信息有明确要求。四，各网站的 Terms of Service（用户协议）对自动化访问普遍有专门条款。共同结论：爬“公开数据”不是护身符，个人数据和协议条款才是最常见的雷。</p>",
+      "src": [
+       {
+        "t": "Wikipedia：hiQ Labs v. LinkedIn",
+        "u": "https://en.wikipedia.org/wiki/HiQ_Labs_v._LinkedIn",
+        "q": "In November 2022 the U.S. District Court for the Northern District of California ruled that hiQ had breached LinkedIn"
+       },
+       {
+        "t": "Wikipedia：GDPR",
+        "u": "https://en.wikipedia.org/wiki/GDPR",
+        "q": "Regulation on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC (Data Protec"
+       },
+       {
+        "t": "Wikipedia：CFAA",
+        "u": "https://en.wikipedia.org/wiki/Computer_Fraud_and_Abuse_Act",
+        "q": "Computer Fraud and Abuse Act of 1986"
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1621",
+      "kind": "blank",
+      "ref": "s162",
+      "prompt": "hiQ 诉 LinkedIn 案 2022 年的结果：地区法院裁定 hiQ 违反了 LinkedIn 的____。",
+      "explain": "见 16.2：两案合并的信号。",
+      "accept": [
+       "用户协议"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1622",
+      "kind": "blank",
+      "ref": "s162",
+      "prompt": "欧盟规制个人数据处理的条例是____（缩写）。",
+      "explain": "见 16.2：GDPR 射程。",
+      "accept": [
+       "GDPR"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1623",
+      "kind": "choice",
+      "ref": "s162",
+      "prompt": "爬“公开数据”是不是护身符？",
+      "explain": "见 16.2：共同结论。",
+      "options": [
+       {
+        "t": "不是：个人数据（GDPR 类）和用户协议条款才是最常见的雷",
+        "ok": true
+       },
+       {
+        "t": "是，公开的东西随便爬",
+        "ok": false
+       },
+       {
+        "t": "只在美国不是护身符",
+        "ok": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "s163",
+    "heading": "16.3 伦理与长期主义",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>法律之外还有一层自觉（整理者提示，这是我的判断）。一条黄金法则：想象网站主站在你身后看你爬——你敢让他看多久？换位思考能挡掉九成争议。具体几条：控制频率不给对方添堵（第 8 课的节律不只是防被封，也是礼貌）；不爬个人信息；绕过登录墙和付费墙的内容不碰；robots.txt 和网站条款先看再动手；数据不转卖、不冒充、不用于对方明确反对的用途。</p><p>还有一个工程之外的思路：很多数据有官方渠道——开放数据平台、官方 API、RSS、联系站长要授权。拉过整条攻防链再回头看，最省的路径常常是发一封邮件。爬虫技术的尽头不是对抗，是判断：判断什么值得爬、什么有更便宜的拿法、什么不该碰。这门课到这里收尾，愿你把力气花在值得的地方。</p>"
+     },
+     {
+      "type": "quiz",
+      "id": "q1631",
+      "kind": "choice",
+      "ref": "s163",
+      "prompt": "黄金法则是什么？",
+      "explain": "见 16.3：换位思考。",
+      "options": [
+       {
+        "t": "能爬到就是本事",
+        "ok": false
+       },
+       {
+        "t": "想象网站主站在你身后看你爬——你敢让他看多久",
+        "ok": true
+       },
+       {
+        "t": "只要不是个人信息就可以随便爬",
+        "ok": false
+       }
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1632",
+      "kind": "blank",
+      "ref": "s163",
+      "prompt": "很多数据有官方渠道：开放数据平台、官方 API、RSS、或者联系站长要____。",
+      "explain": "见 16.3：最省的路径。",
+      "accept": [
+       "授权"
+      ]
+     },
+     {
+      "type": "quiz",
+      "id": "q1633",
+      "kind": "qa",
+      "ref": "s163",
+      "prompt": "学完全部 16 课，用三句话总结爬虫这件事。",
+      "explain": "见 16.3：正文第二段的总结。",
+      "answer": "爬虫是用程序替浏览器干活：发请求、解析、取数、存储（基础篇）。真实世界的数据多半躲在接口和 JS 背后，网站用层层信号识别自动化，攻防是成本战（进阶与攻防篇）。能跑得久靠工程，跑得长远靠边界——控制频率、尊重意愿、先找官方渠道（工程篇）。",
+      "points": [
+       "技术主线：请求-解析-取数-存储",
+       "攻防是成本战",
+       "边界与官方渠道"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+];
+  </script>
+
+  <!-- 渲染与交互 -->
+  <script id="app">
+    (function () {
+      const store = RPCLogic.safeStorage();
+      const root = document.getElementById('root');
+      if (typeof COURSE === 'undefined' || !Array.isArray(COURSE)) {
+        root.innerHTML = '<header class="page-head"><h1>课程数据没有加载成功</h1><p class="subtitle">请重新打开页面。还是不行，说明 index.html 里的课程数据写坏了。</p></header>';
+        return;
+      }
+
+      const storageNote = store ? '' :
+        '<p class="storage-note">当前浏览器不允许保存进度（可能是隐私模式），学习不受影响，只是刷新后进度不会保留。</p>';
+      const KIND_LABEL = {choice: '单选', blank: '填空', qa: '问答'};
+      const byId = {};
+      COURSE.forEach((l) => { byId[l.id] = l; });
+
+      let lesson = null;  // 当前课
+      let states = {};    // 当前课 qId -> status
+      let wrongCount = {}; // 当前课填空题 qId -> 这次进课以后答错几次（不存盘）
+
+      const quizBlocks = (l) => {
+        const out = [];
+        (l.sections || []).forEach((s) => s.blocks.forEach((b) => { if (b.type === 'quiz') out.push(b); }));
+        return out;
+      };
+      const quizNums = (l) => {
+        const m = {};
+        quizBlocks(l).forEach((q, i) => { m[q.id] = i + 1; });
+        return m;
+      };
+      const statesFor = (l) =>
+        RPCLogic.loadState(store, l.id, quizBlocks(l).map((q) => q.id));
+      const doneCount = (st) =>
+        Object.values(st).filter((s) => s === 'ok' || s === 'fixed').length;
+      const qById = (qid) => quizBlocks(lesson).find((q) => q.id === qid);
+
+      function statusBadge(l) {
+        const qs = quizBlocks(l);
+        const st = RPCLogic.lessonStatus(statesFor(l), qs.map((q) => q.id));
+        if (st === 'done') return '<span class="badge done">已完成</span>';
+        if (st === 'in-progress') {
+          const n = doneCount(statesFor(l));
+          return `<span class="badge doing">进行中 ${n}/${qs.length}</span>`;
+        }
+        return '<span class="badge todo">未开始</span>';
+      }
+
+      function clearAllProgress() {
+        const keys = [];
+        try {
+          for (let i = 0; i < store.length; i++) {
+            const k = store.key(i);
+            if (k && k.indexOf(RPCLogic.PREFIX + ':') === 0) keys.push(k);
+          }
+        } catch (e) { return; }
+        keys.forEach((k) => { try { store.removeItem(k); } catch (e) {} });
+      }
+
+      function onClearProgress() {
+        if (!window.confirm('确定清除全部答题记录吗？此操作不可恢复。')) return;
+        clearAllProgress();
+        route();  // 在地图页就重画地图，在课页就重画当前课（route 是本块底部的路由函数）
+      }
+
+      function renderMap() {
+        const cards = COURSE.map((l) => {
+          if (l.wip) {
+            return `<div class="card wip"><div class="card-num">第 ${l.num} 课</div><div class="card-title">${RPCLogic.escHtml(l.title)}</div><div class="card-sub">${RPCLogic.escHtml(l.sub || '')}</div><span class="wip-badge badge">建设中</span></div>`;
+          }
+          return `<a class="card" href="#/lesson/${l.id}"><div class="card-num">第 ${l.num} 课</div><div class="card-title">${RPCLogic.escHtml(l.title)}</div><div class="card-sub">${RPCLogic.escHtml(l.sub || '')}</div>${statusBadge(l)}</a>`;
+        }).join('');
+        root.innerHTML = `
+          <header class="page-head"><div><h1>爬虫入门到精通</h1><p class="subtitle">16 课全链路教程：基础篇教你会爬，进阶篇教你爬得深，攻防篇教你爬得稳，工程篇教你爬得久。边读边做题，进度存在浏览器里。</p></div><button id="clear-progress" class="btn-danger-ghost" title="清除所有课的答题记录">清除答题记录</button></header>
+          <div class="cards">${cards}</div>
+          ${storageNote}`;
+      }
+
+      // 正文下面的出处行：默认收起，点开是带链接的原话摘录
+      function srcHtml(b) {
+        if (!b.src || !b.src.length) return '';
+        const esc = RPCLogic.escHtml;
+        const items = b.src.map((s) =>
+          `<li><a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>${s.q ? '：「' + esc(s.q) + '」' : ''}</li>`).join('');
+        return `<details class="src"><summary>出处：${RPCLogic.srcLabels(b.src.map((s) => ({t: esc(s.t), u: s.u})))}</summary><ul>${items}</ul></details>`;
+      }
+
+      function quizCard(q, num, state) {
+
+        let body = '';
+        if (q.kind === 'choice') {
+          body = `<div class="opts">${q.options.map((o, i) =>
+            `<button class="pill" data-qid="${q.id}" data-idx="${i}">${o.t}</button>`).join('')}</div>`;
+        } else if (q.kind === 'blank') {
+          body = `<div class="blank-row"><input class="blank-input" data-qid="${q.id}" placeholder="输入答案"><button class="btn check" data-qid="${q.id}">检查</button></div>`;
+        } else {
+          body = `<textarea class="qa-input" data-qid="${q.id}" placeholder="两三句话即可"></textarea><div class="qa-actions"><button class="btn reveal" data-qid="${q.id}" disabled>对照参考答案</button></div><div class="qa-answer" hidden></div>`;
+        }
+        return `<div class="quiz-card" data-qid="${q.id}" data-state="${state || ''}">
+          <div class="quiz-head"><span class="qnum">练习 ${num}</span><span class="kind-badge">${KIND_LABEL[q.kind]}</span></div>
+          <div class="prompt">${q.prompt}</div>
+          ${body}
+          <div class="explain" hidden></div>
+        </div>`;
+      }
+
+      // 把状态落到正文区的题卡上（错题回顾区的卡由 updateReview 重建）
+      function applyCardState(q, state, restoring) {
+        document.querySelectorAll(`.lesson-sec .quiz-card[data-qid="${q.id}"]`).forEach((card) => {
+          card.dataset.state = state;
+          const explain = card.querySelector('.explain');
+          const answer = card.querySelector('.qa-answer');
+          const locked = state === 'ok' || state === 'fixed';
+          if (q.kind === 'choice') {
+            const pills = card.querySelectorAll('.pill');
+            pills.forEach((p, i) => {
+              p.disabled = locked;
+              p.classList.remove('incorrect');
+              if (locked && q.options[i].ok) p.classList.add('correct');
+            });
+            if (locked) {
+              explain.hidden = false;
+              explain.className = 'explain ok';
+              explain.textContent = '✓ ' + q.explain;
+            } else if (state === 'wrong' && restoring) {
+              explain.hidden = false;
+              explain.className = 'explain wrong';
+              explain.textContent = '上次答错，再试一次。';
+            }
+          } else if (q.kind === 'blank') {
+            const input = card.querySelector('.blank-input');
+            const btn = card.querySelector('.btn.check');
+            input.classList.remove('incorrect');
+            if (locked) {
+              input.value = q.accept[0];
+              input.classList.add('correct');
+              input.disabled = true;
+              btn.disabled = true;
+              explain.hidden = false;
+              explain.className = 'explain ok';
+              explain.textContent = '✓ ' + q.explain;
+            } else if (state === 'wrong' && restoring) {
+              input.classList.add('incorrect');
+              explain.hidden = false;
+              explain.className = 'explain wrong';
+              explain.textContent = '上次答错，再想想。';
+            }
+          } else { // qa
+            const actions = card.querySelector('.qa-actions');
+            if (locked) {
+              answer.hidden = false;
+              answer.innerHTML = '<strong>参考答案：</strong>' + q.answer;
+              actions.hidden = true;
+              explain.hidden = false;
+              explain.className = 'explain ok';
+              explain.textContent = '✓ ' + q.explain;
+            } else if (state === 'again') {
+              answer.hidden = false;
+              answer.innerHTML = '<strong>参考答案：</strong>' + q.answer;
+              const btn = actions.querySelector('.btn');
+              if (btn) btn.disabled = true;
+              explain.hidden = false;
+              explain.className = 'explain wrong';
+              explain.textContent = '自评"再看看"——在课末错题回顾里可以重评。';
+            }
+          }
+        });
+      }
+
+      function updateProgress() {
+        const el = document.getElementById('lesson-progress');
+        if (!el) return;
+        const total = quizBlocks(lesson).length;
+        const done = doneCount(states);
+        el.textContent = `已会 ${done}/${total} 题`;
+        el.className = total > 0 && done === total ? 'badge done' : 'badge doing';
+
+      }
+
+      function updateReview() {
+        const sec = document.getElementById('review');
+        if (!sec) return;
+        const qs = quizBlocks(lesson);
+        const qi = quizNums(lesson);
+        const hasAny = qs.some((q) => states[q.id]);
+        const list = RPCLogic.reviewList(states);
+        let html = '<h2>错题回顾</h2>';
+        if (list.length === 0) {
+          html += hasAny
+            ? '<p class="review-clear">本课错题清零 🎉</p>'
+            : '<p class="muted">答错的题和自评"再看看"的题会出现在这里。</p>';
+        } else {
+          html += list.map((qid) => {
+            const q = qs.find((x) => x.id === qid);
+            if (q.kind === 'qa') {
+              return `<div class="quiz-card" data-qid="${q.id}" data-state="${states[q.id]}">
+                <div class="quiz-head"><span class="qnum">练习 ${qi[q.id]}</span><span class="kind-badge">${KIND_LABEL[q.kind]}</span></div>
+                <div class="prompt">${q.prompt}</div>
+                <div class="qa-answer"><strong>参考答案：</strong>${q.answer}</div>
+                <div class="qa-points"><div class="pt-label">逐条对照——这次都答到了吗？</div>${q.points.map((p) =>
+                  `<label><input type="checkbox" data-qid="${q.id}"> ${p}</label>`).join('')}</div>
+                <div class="explain wrong">自评"再看看"——逐条对照要点，全勾完点"会了"。</div>
+                <div class="qa-btns"><button class="btn master" data-qid="${q.id}" disabled>会了</button></div>
+              </div>`;
+            }
+            return quizCard(q, qi[q.id], states[q.id]);
+          }).join('');
+        }
+        sec.innerHTML = html;
+      }
+
+      function applyState(qid, ev) {
+        const next = RPCLogic.nextStatus(states[qid] || null, ev);
+        states[qid] = next;
+        RPCLogic.saveState(store, lesson.id, qid, next);
+        applyCardState(qById(qid), next);
+        updateProgress();
+        updateReview();
+      }
+
+      function markWrongLive(card, text) {
+        const explain = card.querySelector('.explain');
+        explain.hidden = false;
+        explain.className = 'explain wrong';
+        explain.textContent = text;
+      }
+
+      function onPillClick(pill) {
+        const qid = pill.dataset.qid;
+        if (states[qid] === 'ok' || states[qid] === 'fixed') return; // 已锁题
+        const q = qById(qid);
+        const idx = Number(pill.dataset.idx);
+        if (q.options[idx].ok) {
+          applyState(qid, states[qid] === 'wrong' ? 'correct-retry' : 'correct-first');
+        } else {
+          if (!states[qid]) applyState(qid, 'wrong');
+          pill.classList.add('incorrect');
+          markWrongLive(pill.closest('.quiz-card'), '不对，再想想。');
+        }
+      }
+
+      function onBlankCheck(btn) {
+        const qid = btn.dataset.qid;
+        if (states[qid] === 'ok' || states[qid] === 'fixed') return;
+        const q = qById(qid);
+        const card = btn.closest('.quiz-card');
+        const input = card.querySelector('.blank-input');
+        if (RPCLogic.judgeBlank(q, input.value)) {
+          applyState(qid, states[qid] === 'wrong' ? 'correct-retry' : 'correct-first');
+        } else {
+          if (!states[qid]) applyState(qid, 'wrong');
+          input.classList.add('incorrect');
+          wrongCount[qid] = (wrongCount[qid] || 0) + 1;
+          if (RPCLogic.shouldReveal(wrongCount[qid])) revealBlank(card, q); else markWrongLive(card, '不对，再想想。');
+        }
+      }
+
+      // 第二次还错：把答案填进去、锁住；状态仍是答错，课末错题回顾里要重打一遍
+      function revealBlank(card, q) {
+        const input = card.querySelector('.blank-input');
+        const btn = card.querySelector('.btn.check');
+        input.value = q.accept[0];
+        input.classList.remove('incorrect');
+        input.classList.add('revealed');
+        input.disabled = true;
+        btn.disabled = true;
+        const explain = card.querySelector('.explain');
+        explain.hidden = false;
+        explain.className = 'explain wrong';
+        explain.textContent = `答案是“${q.accept[0]}”。${RPCLogic.plainExplain(q.explain)} 课末的错题回顾里再打一遍。`;
+      }
+
+      function onQaReveal(btn) {
+        const qid = btn.dataset.qid;
+        const q = qById(qid);
+        const card = btn.closest('.quiz-card');
+        const answer = card.querySelector('.qa-answer');
+        answer.hidden = false;
+        answer.innerHTML = '<strong>参考答案：</strong>' + q.answer;
+        card.querySelector('.qa-actions').innerHTML =
+          `<div class="qa-points"><div class="pt-label">逐条对照——你答到了吗？</div>${q.points.map((p) =>
+            `<label><input type="checkbox" data-qid="${qid}"> ${p}</label>`).join('')}</div>` +
+          `<div class="qa-btns"><button class="btn master" data-qid="${qid}" disabled>会了</button>` +
+          `<button class="btn-ghost again" data-qid="${qid}">再看看</button></div>`;
+      }
+
+      function renderLesson(lessonId) {
+        lesson = byId[lessonId];
+        if (!lesson || lesson.wip) { location.hash = '#/'; return; }
+        states = statesFor(lesson);
+        wrongCount = {};
+        const qi = quizNums(lesson);
+        const sectionsHtml = lesson.sections.map((sec) => {
+          const blocksHtml = sec.blocks.map((b) => {
+            if (b.type === 'text') return `<div class="text-block">${b.html}</div>${srcHtml(b)}`;
+            return quizCard(b, qi[b.id], states[b.id]);
+          }).join('');
+          return `<section class="lesson-sec"><h2>${sec.heading}</h2>${blocksHtml}</section>`;
+        }).join('');
+        root.innerHTML = `
+          <div class="topbar"><div class="crumb"><a href="#/">← 课程地图</a></div><button id="clear-progress" class="btn-danger-ghost" title="清除所有课的答题记录">清除答题记录</button></div>
+          <header class="lesson-head"><h1>第 ${lesson.num} 课 · ${lesson.title}</h1><span class="badge doing" id="lesson-progress"></span></header>
+          ${sectionsHtml}
+          <section class="review-sec" id="review"></section>
+          <div class="lesson-foot"><a class="btn-ghost" href="#/">← 返回课程地图</a>${lesson.more ? `<a class="btn-ghost" href="${RPCLogic.escHtml(lesson.more.u)}" target="_blank" rel="noopener">细讲版：${RPCLogic.escHtml(lesson.more.t)}</a>` : ''}</div>
+          ${storageNote}`;
+        quizBlocks(lesson).forEach((q) => {
+          if (states[q.id]) applyCardState(q, states[q.id], true);
+        });
+        updateProgress();
+        updateReview();
+      }
+
+      // 填空题按回车等于点"检查"
+      root.addEventListener('keydown', (e) => {
+        const t = e.target;
+        if (!RPCLogic.isSubmitKey(e) || !(t instanceof Element) || !t.classList.contains('blank-input')) return;
+        e.preventDefault();
+        const btn = t.closest('.quiz-card').querySelector('.btn.check');
+        if (btn && !btn.disabled) onBlankCheck(btn);
+      });
+      // 事件委托：root 元素本身不随 innerHTML 重建，监听器只需挂一次
+
+      root.addEventListener('click', (e) => {
+        const t = e.target;
+        if (!(t instanceof Element)) return;
+        if (t.classList.contains('pill')) { onPillClick(t); return; }
+        if (t.classList.contains('check')) { onBlankCheck(t); return; }
+        if (t.classList.contains('reveal')) { onQaReveal(t); return; }
+        if (t.classList.contains('master')) { applyState(t.dataset.qid, states[t.dataset.qid] === 'again' ? 'mastered' : 'correct-first'); return; }
+        if (t.classList.contains('again')) { applyState(t.dataset.qid, 'again'); return; }
+        if (t.id === 'clear-progress') { onClearProgress(); }
+      });
+      root.addEventListener('input', (e) => {
+        const t = e.target;
+        if (!(t instanceof Element) || !t.classList.contains('qa-input')) return;
+        const card = t.closest('.quiz-card');
+        const btn = card.querySelector('.btn.reveal');
+        if (btn) btn.disabled = t.value.trim().length === 0;
+      });
+      // 问答要点对照：全勾完才亮"会了"
+      root.addEventListener('change', (e) => {
+        const t = e.target;
+        if (!(t instanceof Element) || t.type !== 'checkbox') return;
+        const card = t.closest('.quiz-card');
+        if (!card) return;
+        const boxes = card.querySelectorAll('.qa-points input[type="checkbox"]');
+        const master = card.querySelector('.btn.master');
+        if (master) master.disabled = ![...boxes].every((b) => b.checked);
+      });
+
+      function route() {
+        const m = (location.hash || '#/').match(/^#\/lesson\/(l\d+)$/);
+        if (m) renderLesson(m[1]); else renderMap();
+        window.scrollTo(0, 0);
+      }
+      window.addEventListener('hashchange', route);
+      route();
+    })();
+  </script>
+</body>
+</html>
